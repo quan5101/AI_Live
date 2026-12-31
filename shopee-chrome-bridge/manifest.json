@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Alpha Books — Shopee Live Bridge (Comment & Giỏ Hàng)",
+  "version": "1.1.0",
+  "description": "Đọc bình luận và giỏ hàng / giá sale từ tab Shopee Live / Seller Center đã đăng nhập và đẩy cục bộ sang Alpha Books AI Live (:8090). Không lưu mật khẩu, không vượt CAPTCHA.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "http://127.0.0.1:8090/*",
+    "http://localhost:8090/*",
+    "https://live.shopee.vn/*",
+    "https://banhang.shopee.vn/*",
+    "https://creator.shopee.vn/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://live.shopee.vn/*",
+        "https://banhang.shopee.vn/*",
+        "https://creator.shopee.vn/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Alpha Books Live Bridge"
+  }
+}

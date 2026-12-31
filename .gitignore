@@ -1,0 +1,37 @@
+# Python & Virtual Environments (KHONG day .venv len Git)
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+*.tmp
+*.log
+*.lnk
+
+# Secrets & Local Runtime State (BAO MAT TUYET DOI)
+.env
+data/llm_providers.json
+data/voice_config.json
+data/shopee_api.json
+data/studio_state.json
+data/watchdog_config.json
+data/web_book_cache.json
+data/usage_stats.json
+data/hardware_profile.json
+data/shopee_vouchers.json
+
+# Logs
+logs/*
+!logs/.gitkeep
+
+# Heavy Binaries & Downloaded AI Models (tu dong tai khi chay CAI_DAT_LAN_DAU.bat)
+mediamtx/mediamtx.exe
+mediamtx/*.zip
+mediamtx/*.log
+livetalking/models/*
+!livetalking/models/put models here.txt
+livetalking/data/avatars/*
+!livetalking/data/avatars/.gitkeep
+livetalking/data/custom_actions/
+assets/host_video/_norm_avatar.mp4

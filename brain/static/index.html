@@ -1,0 +1,3555 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alpha Books AI Live Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #10131a;
+      --sidebar: #131722;
+      --card: #171b26;
+      --surface: #1f2534;
+      --surface-hover: #262e40;
+      --border: #2a3347;
+      --border-soft: rgba(255, 255, 255, 0.06);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --subtle: #64748b;
+
+      /* Dark Pastel Accents (high contrast >= 4.5:1 on #171b26) */
+      --mint: #86efac;
+      --mint-bg: rgba(134, 239, 172, 0.13);
+      --mint-bd: rgba(134, 239, 172, 0.34);
+      --mint-ink: #0f291a;
+
+      --lavender: #c4b5fd;
+      --lavender-bg: rgba(196, 181, 253, 0.13);
+      --lavender-bd: rgba(196, 181, 253, 0.34);
+
+      --peach: #fdba74;
+      --peach-bg: rgba(253, 186, 116, 0.13);
+      --peach-bd: rgba(253, 186, 116, 0.34);
+
+      --sky: #93c5fd;
+      --sky-bg: rgba(147, 197, 253, 0.13);
+      --sky-bd: rgba(147, 197, 253, 0.34);
+
+      --rose: #fda4af;
+      --rose-bg: rgba(253, 164, 175, 0.14);
+      --rose-bd: rgba(253, 164, 175, 0.36);
+
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f6f4ef;
+      --sidebar: #edeae2;
+      --card: #ffffff;
+      --surface: #f4f2ec;
+      --surface-hover: #eae6dc;
+      --border: #ddd8cb;
+      --border-soft: rgba(15, 23, 42, 0.06);
+      --text: #1c2230;
+      --muted: #525d70;
+      --subtle: #788296;
+
+      --mint: #15803d;
+      --mint-bg: #dcfce7;
+      --mint-bd: #86efac;
+      --mint-ink: #ffffff;
+
+      --lavender: #6d28d9;
+      --lavender-bg: #ede9fe;
+      --lavender-bd: #c4b5fd;
+
+      --peach: #c2410c;
+      --peach-bg: #ffedd5;
+      --peach-bd: #fdba74;
+
+      --sky: #1d4ed8;
+      --sky-bg: #dbeafe;
+      --sky-bd: #93c5fd;
+
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+      --rose-bd: #fda4af;
+
+      --shadow: 0 6px 20px rgba(30, 36, 48, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    svg.ico {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    svg.ico-sm { width: 14px; height: 14px; }
+    svg.ico-lg { width: 19px; height: 19px; }
+
+    /* Top Studio Bar */
+    .topbar {
+      height: 58px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 214px;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--mint-bg);
+      border: 1px solid var(--mint-bd);
+      color: var(--mint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+    .pill .sdot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--rose);
+      transition: background 180ms ease;
+    }
+    .pill.ok { color: var(--text); border-color: var(--mint-bd); background: var(--mint-bg); }
+    .pill.ok .sdot { background: var(--mint); }
+    .pill.gpu { color: var(--sky); border-color: var(--sky-bd); background: var(--sky-bg); font-family: var(--font-mono); font-size: 11px; }
+    .pill.gpu.warn { color: var(--peach); border-color: var(--peach-bd); background: var(--peach-bg); }
+
+    .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+    /* Shell */
+    .shell {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 232px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .nav-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--subtle);
+      padding: 4px 10px 2px;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .nav-item:hover { background: var(--surface); color: var(--text); }
+    .nav-item.active {
+      background: var(--lavender-bg);
+      color: var(--lavender);
+      border-color: var(--lavender-bd);
+    }
+    .nav-item-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .nav-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--rose-bg);
+      color: var(--rose);
+      border: 1px solid var(--rose-bd);
+    }
+    .nav-badge.neutral { background: var(--surface); color: var(--muted); border-color: var(--border); }
+
+    .quick-rack {
+      margin-top: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rack-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 18px 22px 26px;
+    }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 180ms ease; }
+    @keyframes fadeIn { from { opacity: 0.4; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      .view.active { animation: none; }
+      * { transition-duration: 0ms !important; }
+    }
+
+    .view-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .view-title { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .view-desc { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+    /* Bento Grid */
+    .bento-live {
+      display: grid;
+      grid-template-columns: minmax(320px, 390px) 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .bento-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .bento-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 1040px) {
+      .bento-live, .bento-2 { grid-template-columns: 1fr; }
+      .bento-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      body { overflow: auto; }
+      .shell { flex-direction: column; overflow: visible; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .nav-list { flex-direction: row; flex-wrap: wrap; }
+      .nav-item { width: auto; }
+      .quick-rack { margin-top: 4px; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+    }
+    .card + .card { margin-top: 14px; }
+    .bento-2 > .card + .card { margin-top: 0; }
+    .bento-2 .col > .card + .card, .bento-live .col > .card + .card { margin-top: 14px; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .card-title .ico { color: var(--lavender); }
+    .card-title.mint .ico { color: var(--mint); }
+    .card-title.peach .ico { color: var(--peach); }
+    .card-title.sky .ico { color: var(--sky); }
+    .card-title.rose .ico { color: var(--rose); }
+
+    /* Stat Tile */
+    .stat-tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-family: var(--font-mono); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-sub { font-size: 11px; color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Forms & Controls */
+    label.fld { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], input[type="password"], input[type="number"], input[type="file"], input:not([type]), textarea, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      margin-bottom: 10px;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--lavender);
+      box-shadow: 0 0 0 3px var(--lavender-bg);
+    }
+    button:focus-visible, input[type="range"]:focus-visible {
+      outline: 2px solid var(--lavender);
+      outline-offset: 2px;
+    }
+    textarea { resize: vertical; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .hint { font-size: 11.5px; color: var(--muted); margin: -4px 0 9px; line-height: 1.4; }
+    .key-row { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .key-row input { margin-bottom: 0; }
+
+    /* Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .switch-row span.sub-hint { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+    .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; margin: 0; position: absolute; }
+    .switch .track {
+      position: absolute;
+      inset: 0;
+      border-radius: 99px;
+      background: var(--border);
+      transition: background 180ms ease;
+    }
+    .switch .track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .switch input:checked + .track { background: var(--mint); }
+    .switch input:checked + .track::after { transform: translateX(16px); }
+
+    /* Range Slider */
+    .slider-row { margin-bottom: 11px; }
+    .slider-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 12px; }
+    .slider-head span:first-child { color: var(--muted); font-weight: 600; }
+    .slider-val { font-family: var(--font-mono); font-size: 11.5px; color: var(--lavender); font-weight: 600; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-hover);
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--lavender);
+      border: 2px solid var(--card);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms ease, border-color 150ms ease, transform 80ms ease;
+    }
+    .btn:hover { background: var(--surface-hover); }
+    .btn:active { transform: scale(0.98); }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; border-radius: 8px; }
+    .btn.icon-only { padding: 7px 8px; }
+    .btn.full { width: 100%; }
+    .btn.mint { background: var(--mint-bg); color: var(--mint); border-color: var(--mint-bd); }
+    .btn.mint:hover { filter: brightness(1.08); }
+    .btn.solid-mint { background: var(--mint); color: var(--mint-ink); border-color: transparent; }
+    .btn.lavender { background: var(--lavender-bg); color: var(--lavender); border-color: var(--lavender-bd); }
+    .btn.peach { background: var(--peach-bg); color: var(--peach); border-color: var(--peach-bd); }
+    .btn.sky { background: var(--sky-bg); color: var(--sky); border-color: var(--sky-bd); }
+    .btn.rose { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-bd); }
+    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+    .btn-row:last-child { margin-bottom: 0; }
+
+    /* Segmented toggle */
+    .seg-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+
+    /* Quick Prompt Buttons */
+    .quick-grid { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .quick-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .quick-btn:hover { border-color: var(--peach-bd); background: var(--peach-bg); }
+    .quick-btn .ico { color: var(--peach); }
+
+    /* Badges & Tags */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      font-family: var(--font-mono);
+    }
+    .badge.llm { background: var(--mint-bg); color: var(--mint); border-color: var(--mint-bd); }
+    .badge.ai_director { background: var(--sky-bg); color: var(--sky); border-color: var(--sky-bd); }
+    .badge.fallback { background: var(--peach-bg); color: var(--peach); border-color: var(--peach-bd); }
+    .badge.idle_script, .badge.tone-genz, .badge.song_audio, .badge.song_poem { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-bd); }
+    .badge.tone-shopee_mc, .badge.manual_speak { background: var(--peach-bg); color: var(--peach); border-color: var(--peach-bd); }
+    .badge.tone-expert { background: var(--lavender-bg); color: var(--lavender); border-color: var(--lavender-bd); }
+    .badge.guard { background: var(--peach-bg); color: var(--peach); border-color: var(--peach-bd); }
+    .badge.vip { background: var(--sky-bg); color: var(--sky); border-color: var(--sky-bd); }
+    .badge.comp { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-bd); }
+    tr.pinned-row td { background: var(--peach-bg); }
+    .comp-rule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .avatar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .avatar-card.active { border-color: var(--mint-bd); background: var(--mint-bg); }
+    .avatar-thumb {
+      width: 100%;
+      aspect-ratio: 9 / 12;
+      object-fit: cover;
+      border-radius: 8px;
+      background: var(--card);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+    th {
+      color: var(--subtle);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      z-index: 1;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .actions { display: flex; gap: 5px; flex-wrap: nowrap; }
+
+    /* Presets list / Chips */
+    .preset-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 6px;
+    }
+    .preset-item .pname { font-weight: 600; font-size: 12.5px; }
+    .preset-item .pmeta { font-size: 11px; color: var(--muted); }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--lavender-bg);
+      border: 1px solid var(--lavender-bd);
+      color: var(--lavender);
+      border-radius: 99px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+    }
+    .chip button { background: none; border: none; color: inherit; cursor: pointer; font-size: 14px; padding: 0; line-height: 1; }
+    .model-box {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      min-height: 44px;
+      margin-bottom: 10px;
+      background: var(--surface);
+    }
+    .test-box { font-size: 12px; margin-top: 8px; padding: 8px 10px; border-radius: 9px; display: none; border: 1px solid var(--border); }
+    .test-box.ok { display: block; background: var(--mint-bg); color: var(--mint); border-color: var(--mint-bd); }
+    .test-box.bad { display: block; background: var(--rose-bg); color: var(--rose); border-color: var(--rose-bd); }
+    .sub-box {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .hidden { display: none !important; }
+    audio { width: 100%; height: 34px; margin-top: 8px; border-radius: 8px; }
+    code { font-family: var(--font-mono); font-size: 11.5px; background: var(--surface); padding: 1px 5px; border-radius: 5px; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      top: 68px;
+      right: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 999;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--mint-bd);
+      box-shadow: var(--shadow);
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      max-width: 340px;
+      animation: fadeIn 160ms ease;
+    }
+    .toast.err { border-color: var(--rose-bd); color: var(--rose); }
+    .toast.warn { border-color: var(--peach-bd); color: var(--peach); }
+    .check-row { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); margin-bottom: 9px; cursor: pointer; }
+    .check-row input { width: auto; margin: 0; }
+
+    /* V5 Decluttered Studio Additions */
+    .main { padding: 15px 20px 24px; }
+    .bento-live { grid-template-columns: minmax(380px, 0.96fr) minmax(440px, 1.14fr); gap: 15px; align-items: start; }
+    .bento-4 { margin-bottom: 12px; gap: 10px; }
+    .bento-4 .stat-tile { padding: 9px 12px; }
+    .card { padding: 14px 16px; }
+    .sub-box { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 11px; padding: 11px; margin-bottom: 10px; }
+    .health-wrap { position: relative; }
+    .health-pill-btn { cursor: pointer; font-family: inherit; transition: border-color 140ms ease, background 140ms ease; }
+    .health-pill-btn:hover { border-color: var(--lavender-bd); }
+    .health-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      z-index: 60;
+      min-width: 240px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .health-popover .pill { justify-content: flex-start; border-radius: 9px; padding: 6px 10px; }
+    .sub-tabs {
+      display: inline-flex;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .sub-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .sub-tab:hover { color: var(--text); background: var(--surface-hover); }
+    .sub-tab.active {
+      background: var(--lavender-bg);
+      color: var(--lavender);
+      border-color: var(--lavender-bd);
+    }
+    .mini-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); }
+    .mini-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .mini-tab.active { background: var(--sky-bg); color: var(--sky); }
+    .section-sep { border: 0; border-top: 1px solid var(--border-soft); margin: 11px 0; }
+    details.extra-drawer {
+      margin-top: 14px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 0;
+    }
+    details.extra-drawer > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.extra-drawer > summary::-webkit-details-marker { display: none; }
+    details.extra-drawer[open] > summary { border-bottom: 1px solid var(--border-soft); color: var(--text); }
+    details.extra-drawer .drawer-body { padding: 14px 16px; }
+    .mp-inline-bar {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP STUDIO BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">Alpha Books AI Live</div>
+        <div class="brand-sub">Studio Pastel Console</div>
+      </div>
+    </div>
+
+    <div class="status-strip" aria-label="Trạng thái dịch vụ" style="overflow:visible;">
+      <div class="health-wrap">
+        <button type="button" class="pill health-pill-btn" id="sys-health-pill" onclick="toggleHealthPopover(event)" title="Bấm xem chi tiết 4 cổng dịch vụ">
+          <span class="sdot"></span>
+          <span id="sys-health-txt">Hệ thống: --</span>
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="health-popover hidden" id="sys-health-popover">
+          <div style="font-size:11px;font-weight:700;color:var(--subtle);text-transform:uppercase;letter-spacing:0.05em;padding:0 2px 2px;">Trạng thái 4 dịch vụ</div>
+          <div class="pill" id="svc-mediamtx"><span class="sdot"></span>RTMP MediaMTX (:1935)</div>
+          <div class="pill" id="svc-tts"><span class="sdot"></span>Giọng đọc TTS (:8080)</div>
+          <div class="pill" id="svc-livetalking"><span class="sdot"></span>Hình ảnh MC (:8010)</div>
+          <div class="pill" id="svc-brain"><span class="sdot"></span>Bộ não Brain (:8090)</div>
+        </div>
+      </div>
+      <div class="pill" id="plat-pill"><span class="sdot" style="background:var(--peach)"></span>Sàn: Shopee</div>
+      <div class="pill gpu" id="gpu-stat">VRAM: --</div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn icon-only" id="theme-btn" onclick="toggleTheme()" aria-label="Đổi giao diện sáng/tối" title="Đổi Dark / Light Pastel">
+        <svg class="ico" id="theme-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <button class="btn rose sm" onclick="shutdownAll()" aria-label="Tắt toàn bộ hệ thống">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+        Tắt hệ thống
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- SIDEBAR (4 CLEAN TABS) -->
+    <aside class="sidebar">
+      <div class="nav-label">Bảng điều khiển</div>
+      <nav class="nav-list" aria-label="Menu chính">
+        <button class="nav-item active" id="nav-live" onclick="showView('live')">
+          <span class="nav-item-left">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+            Phòng Live
+          </span>
+        </button>
+        <button class="nav-item" id="nav-voice" onclick="showView('voice')">
+          <span class="nav-item-left">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            Nhân vật &amp; Giọng
+          </span>
+          <span class="nav-badge neutral" id="side-voice-tag">VN</span>
+        </button>
+        <button class="nav-item" id="nav-data" onclick="showView('data')">
+          <span class="nav-item-left">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            Kho Sách &amp; Đạo Diễn
+          </span>
+          <span class="nav-badge" id="un-count">0</span>
+        </button>
+        <button class="nav-item" id="nav-settings" onclick="showView('settings')">
+          <span class="nav-item-left">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Cài Đặt &amp; Kết Nối
+          </span>
+          <span class="nav-badge neutral" id="side-ops-tag">Lab</span>
+        </button>
+      </nav>
+
+      <!-- PERSISTENT QUICK RACK (LIVE ESSENTIALS ONLY) -->
+      <div class="quick-rack">
+        <div class="rack-title">Bàn gạt nhanh</div>
+        <label class="switch-row" for="rack-idle-sw">
+          <span>
+            Tự động nói
+            <span class="sub-hint" id="rack-idle-txt">Đang tắt</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="rack-idle-sw" onchange="toggleIdleFromSwitch(this.checked)" />
+            <span class="track"></span>
+          </span>
+        </label>
+        <label class="switch-row" for="rack-dir-sw">
+          <span>
+            Đạo diễn AI
+            <span class="sub-hint">60 / 30 / 10</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="rack-dir-sw" checked onchange="quickToggleDirector(this.checked)" />
+            <span class="track"></span>
+          </span>
+        </label>
+        <button class="btn rose full sm" onclick="interruptMC()">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          Ngắt lời MC
+        </button>
+        <button class="btn full sm" onclick="reloadData()">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          Nạp lại dữ liệu
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main">
+      <!-- VIEW 1: LIVE STUDIO (BALANCED 1-SCREEN LAYOUT) -->
+      <section class="view active" id="view-live">
+        <div class="view-head">
+          <div>
+            <h1 class="view-title">Phòng Live</h1>
+            <p class="view-desc">Tập trung điều phối sách ghim, review sâu 4 nhịp, đọc câu trực tiếp và theo dõi bình luận live.</p>
+          </div>
+          <div class="btn-row" style="margin:0;">
+            <span class="badge llm" id="top-llm-badge">AI: --</span>
+            <span class="badge ai_director" id="top-voice-badge">Giọng: --</span>
+            <span class="badge tone-shopee_mc" id="top-pin-badge">Chưa ghim sách</span>
+          </div>
+        </div>
+
+        <div class="bento-4">
+          <div class="stat-tile">
+            <span class="stat-label">Kho sách / FAQ</span>
+            <span class="stat-val" id="stat-catalog">67 / 13</span>
+            <span class="stat-sub" id="stat-retrieval">Prefix Cache</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">AI Chính / Dự phòng</span>
+            <span class="stat-val" id="stat-llm">--</span>
+            <span class="stat-sub" id="stat-llm-fb">Dự phòng: --</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Đạo diễn cuốn chiếu</span>
+            <span class="stat-val" id="stat-dir-q">0 đoạn</span>
+            <span class="stat-sub" id="stat-dir-rot">Đã quay 0/67 sách</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Lọc rác / Bỏ qua</span>
+            <span class="stat-val" id="stat-spam">0 / 0</span>
+            <span class="stat-sub" id="stat-cmt-mode">Nguồn cmt: mock</span>
+          </div>
+        </div>
+
+        <div class="bento-live">
+          <!-- LEFT COLUMN: SALES DECK + QUICK MC -->
+          <div class="col">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title mint">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  Sân Khấu Sách (Ghim &amp; Review Sâu)
+                </h2>
+                <span class="badge guard" id="fs-status-badge">Đang tắt</span>
+              </div>
+
+              <label class="fld" for="pin-select">Ghim Flash Sale chủ lực</label>
+              <div class="key-row" style="margin-bottom:7px;">
+                <select id="pin-select" style="margin:0;flex:1;"><option value="">-- Không ghim sách --</option></select>
+                <button class="btn peach sm" onclick="pinSelectedBook()">Ghim</button>
+                <button class="btn sm" onclick="unpinBook()">Bỏ</button>
+              </div>
+              <div class="btn-row" style="margin-bottom:2px;gap:5px;">
+                <span style="font-size:11px;font-weight:700;color:var(--peach);margin-right:2px;">Đếm ngược:</span>
+                <button class="btn sm peach" onclick="startFlashSale(180)">3p</button>
+                <button class="btn sm peach" onclick="startFlashSale(300)">5p</button>
+                <button class="btn sm peach" onclick="startFlashSale(600)">10p</button>
+                <button class="btn sm peach" onclick="startFlashSale(900)">15p</button>
+                <button class="btn sm" onclick="stopFlashSale()">Tắt</button>
+              </div>
+
+              <hr class="section-sep" />
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;">
+                <span style="font-size:12.5px;font-weight:700;color:var(--mint);">Review sâu 4 nhịp (50–75s)</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="hint" id="spotlight-deep-stat" style="margin:0;">0/67 có hồ sơ sâu</span>
+                  <span class="badge guard" id="spotlight-status-badge">Sẵn sàng</span>
+                </div>
+              </div>
+              <div class="two-col" style="margin-bottom:8px;">
+                <div>
+                  <label class="fld" for="spotlight-select">Chọn từ kho 67 sách</label>
+                  <select id="spotlight-select" style="margin:0;width:100%;"><option value="">-- Chọn sách trong kho --</option></select>
+                </div>
+                <div>
+                  <label class="fld" for="spotlight-url">Hoặc dán link shop.alphabooks.vn</label>
+                  <input id="spotlight-url" placeholder="https://shop.alphabooks.vn/..." style="margin:0;font-size:12px;" />
+                </div>
+              </div>
+              <div class="btn-row" style="margin-bottom:8px;">
+                <button type="button" class="btn sky sm" onclick="previewSpotlight()">Xem ý chính</button>
+                <button type="button" class="btn solid-mint sm" id="spotlight-start-btn" onclick="startSpotlight()">MC Review sâu ngay</button>
+                <button type="button" class="btn rose sm" onclick="stopSpotlight()">Dừng</button>
+              </div>
+              <div class="sub-box" id="spotlight-preview" style="margin:0;padding:9px 10px;max-height:118px;overflow-y:auto;font-size:11.8px;line-height:1.45;color:var(--muted);">
+                Chọn 1 cuốn sách hoặc dán link trực tiếp từ <b>shop.alphabooks.vn</b> để xem ý chính rồi cho MC thuyết trình 4 nhịp. Tự nhường sóng khi có khách hỏi gấp!
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head" style="margin-bottom:10px;">
+                <h2 class="card-title sky">
+                  <svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                  Điều Khiển MC Nhanh
+                </h2>
+                <div class="mini-tabs">
+                  <button type="button" class="mini-tab active" id="lcmd-speak-btn" onclick="showLiveCmdTab('speak')">Đọc ngay</button>
+                  <button type="button" class="mini-tab" id="lcmd-test-btn" onclick="showLiveCmdTab('test')">Thử bình luận</button>
+                </div>
+              </div>
+
+              <div id="lcmd-speak">
+                <textarea id="manual-text" rows="2" placeholder="Nhập câu muốn MC nói trực tiếp lên live..."></textarea>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                  <label class="check-row" style="margin:0;"><input type="checkbox" id="manual-interrupt" />Ngắt câu đang nói để đọc liền</label>
+                  <button class="btn sky sm" onclick="speakNow()">Phát câu này ngay</button>
+                </div>
+              </div>
+
+              <div id="lcmd-test" class="hidden">
+                <div class="two-col" style="margin-bottom:8px;">
+                  <div><label class="fld" for="user">Tên khách</label><input id="user" value="Chị Lan" style="margin:0;" /></div>
+                  <div style="display:flex;align-items:end;gap:6px;">
+                    <button class="btn solid-mint sm" style="flex:1;" onclick="sendComment()">Gửi cho MC</button>
+                    <button class="btn rose sm" onclick="interruptMC()">Ngắt lời</button>
+                  </div>
+                </div>
+                <textarea id="comment" rows="2" placeholder="VD: Cuốn Phi Lý Trí nội dung nói về gì và giá sao?"></textarea>
+                <div class="quick-grid" style="grid-template-columns:1fr 1fr;gap:6px;">
+                  <button class="quick-btn" onclick="quickSend('Cuốn Phi Lý Trí nội dung nói về gì và giá bao nhiêu?')">Hỏi Phi Lý Trí</button>
+                  <button class="quick-btn" onclick="quickSend('Cuốn Đọc Vị Người Lạ áp voucher còn bao nhiêu?')">Hỏi voucher 20k</button>
+                  <button class="quick-btn" onclick="quickSend('Shop có bán người yêu không?')">Trêu đùa ngoài lề</button>
+                  <button class="quick-btn" onclick="quickSend('Buồn quá MC hát tặng bài ủ ê đi!')">Đòi hát tặng</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: LIVE STREAM LOG + ANALYTICS -->
+          <div class="col">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title mint">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+                  Nhật Ký Trả Lời Trực Tiếp
+                </h2>
+                <span class="hint" style="margin:0;">Tự cập nhật 2s · Ưu tiên VIP hỏi mua</span>
+              </div>
+              <div class="table-wrap" style="max-height:330px;">
+                <table>
+                  <thead><tr><th>Giờ</th><th>Khách</th><th>Nguồn / Trễ</th><th>Hội thoại</th></tr></thead>
+                  <tbody id="hist-body"><tr><td colspan="4" style="color:var(--muted)">Chưa có lượt trả lời nào.</td></tr></tbody>
+                </table>
+              </div>
+              <div class="mp-inline-bar">
+                <div class="btn-row" style="margin:0;gap:7px;">
+                  <span style="font-size:11.5px;font-weight:700;color:var(--lavender);">Chuyển động MC:</span>
+                  <span class="badge llm" id="mp-live-pill">Đang tự đảo</span>
+                  <span class="hint" id="mp-live-meta" style="margin:0;">--</span>
+                </div>
+                <div class="btn-row" style="margin:0;gap:8px;">
+                  <label class="check-row" style="margin:0;font-size:11.5px;"><input type="checkbox" id="mp-auto-sw" checked onchange="toggleMotionPoolAuto(this.checked)" />Tự đảo</label>
+                  <button class="btn sm sky" onclick="showView('voice');showVoiceTab('motion');">Kho clip →</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title sky">
+                  <svg class="ico" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
+                  Thống Kê Phiên Live &amp; Top Sách Hot
+                </h2>
+                <a class="btn mint sm" href="/api/analytics/export" download style="text-decoration:none;">Xuất CSV</a>
+              </div>
+              <div class="bento-4" style="margin-bottom:9px;gap:8px;">
+                <div class="stat-tile" style="padding:7px 9px;"><span class="stat-label">VIP</span><span class="stat-val" id="an-vip" style="font-size:14.5px;">0</span></div>
+                <div class="stat-tile" style="padding:7px 9px;"><span class="stat-label">Trễ TB</span><span class="stat-val" id="an-lat" style="font-size:14.5px;">0 ms</span></div>
+                <div class="stat-tile" style="padding:7px 9px;"><span class="stat-label">Tỉ lệ AI</span><span class="stat-val" id="an-llm-rate" style="font-size:14.5px;">0%</span></div>
+                <div class="stat-tile" style="padding:7px 9px;"><span class="stat-label">Lọc từ cấm</span><span class="stat-val" id="an-comp" style="font-size:14.5px;">0</span></div>
+              </div>
+              <div class="table-wrap" style="max-height:135px;">
+                <table>
+                  <thead><tr><th>Mã</th><th>Tên sách được hỏi nhiều</th><th>Lượt</th><th>Giá live</th></tr></thead>
+                  <tbody id="an-top-body"><tr><td colspan="4" style="color:var(--muted)">Chưa có thống kê sách trong ngày.</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CHARACTER & VOICE -->
+      <section class="view" id="view-voice">
+        <div class="view-head">
+          <div>
+            <h1 class="view-title">Nhân Vật &amp; Giọng Đọc</h1>
+            <p class="view-desc">Gom trọn phần MC vào 1 nơi: giọng đọc VieNeu/ElevenLabs, chuẩn âm lượng -14 LUFS và kho 10 video chuyển động.</p>
+          </div>
+          <div class="btn-row" style="margin:0;">
+            <span class="badge ai_director" id="voice-el-usage-badge">ElevenLabs hôm nay: 0 ký tự</span>
+            <span class="badge llm" id="voice-engine-pill">Đang dùng: --</span>
+          </div>
+        </div>
+
+        <div class="sub-tabs" role="tablist">
+          <button type="button" class="sub-tab active" id="vtab-voice-btn" onclick="showVoiceTab('voice')">Giọng Đọc &amp; Cảm Xúc</button>
+          <button type="button" class="sub-tab" id="vtab-motion-btn" onclick="showVoiceTab('motion')">Kho Chuyển Động MC (10 clip)</button>
+        </div>
+
+        <div id="vtab-voice">
+          <div class="bento-2">
+          <!-- ELEVENLABS CARD -->
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title lavender">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+                ElevenLabs API (Nữ miền Bắc)
+              </h2>
+              <label class="switch" title="Bật/tắt dùng ElevenLabs làm giọng chính">
+                <input type="checkbox" id="el-enable-sw" />
+                <span class="track"></span>
+              </label>
+            </div>
+
+            <div class="sub-box">
+              <div class="fld" style="font-size:11.5px;font-weight:700;color:var(--lavender);margin-bottom:6px;">Giọng nữ miền Bắc gợi ý sẵn</div>
+              <div id="el-preset-list"></div>
+              <div class="hint" style="margin:6px 0 0;">Cần <b>Ha My</b>, <b>Thắm</b>, <b>Mai Anh</b>? Thêm trên Voice Library của ElevenLabs rồi bấm <b>Tải giọng từ tài khoản</b> bên dưới.</div>
+            </div>
+
+            <label class="fld" for="el-api-key">ElevenLabs API Key</label>
+            <div class="key-row">
+              <input id="el-api-key" type="password" placeholder="Dán xi-api-key (để trống nếu giữ key cũ)" autocomplete="off" />
+              <button type="button" class="btn sm" onclick="toggleKeyVis('el-api-key', this)">Hiện</button>
+              <button type="button" class="btn sm rose hidden" id="el-clear-key-btn" onclick="markClearElKey()">Xóa</button>
+            </div>
+            <div class="hint" id="el-key-hint">Chưa lưu API Key ElevenLabs.</div>
+
+            <div class="two-col">
+              <div>
+                <label class="fld" for="el-voice-id">Voice ID</label>
+                <input id="el-voice-id" placeholder="A5w1fw5x0uXded1LDvZp" />
+              </div>
+              <div>
+                <label class="fld" for="el-model-id">Model tốc độ / cảm xúc</label>
+                <select id="el-model-id">
+                  <option value="eleven_flash_v2_5">eleven_flash_v2_5 (siêu nhanh cho live)</option>
+                  <option value="eleven_multilingual_v2">eleven_multilingual_v2 (giàu cảm xúc)</option>
+                  <option value="eleven_turbo_v2_5">eleven_turbo_v2_5 (cân bằng)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn sky sm" onclick="fetchElVoices()">Tải giọng từ tài khoản ElevenLabs</button>
+              <select id="el-account-select" class="hidden" style="margin:0;flex:1;" onchange="pickElAccountVoice()"></select>
+            </div>
+
+            <div class="sub-box" style="margin-top:8px;">
+              <div class="slider-row">
+                <div class="slider-head"><span>Stability (Độ ổn định giọng)</span><span class="slider-val" id="el-stab-val">0.50</span></div>
+                <input id="el-stab" type="range" min="0" max="1" step="0.05" value="0.50" oninput="document.getElementById('el-stab-val').textContent=Number(this.value).toFixed(2)" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>Similarity Boost (Độ bám giọng gốc)</span><span class="slider-val" id="el-sim-val">0.78</span></div>
+                <input id="el-sim" type="range" min="0" max="1" step="0.05" value="0.78" oninput="document.getElementById('el-sim-val').textContent=Number(this.value).toFixed(2)" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>Style Exaggeration (Độ nhấn nhá)</span><span class="slider-val" id="el-style-val">0.15</span></div>
+                <input id="el-style" type="range" min="0" max="1" step="0.05" value="0.15" oninput="document.getElementById('el-style-val').textContent=Number(this.value).toFixed(2)" />
+              </div>
+              <div class="slider-row" style="margin-bottom:8px;">
+                <div class="slider-head"><span>Speed (Tốc độ nói)</span><span class="slider-val" id="el-speed-val">1.00x</span></div>
+                <input id="el-speed" type="range" min="0.7" max="1.2" step="0.05" value="1.00" oninput="document.getElementById('el-speed-val').textContent=Number(this.value).toFixed(2)+'x'" />
+              </div>
+              <label class="switch-row" for="el-boost" style="padding:6px 9px;">
+                <span style="font-size:12px;">Speaker Boost (rõ tiếng hơn trên loa nhỏ)</span>
+                <span class="switch"><input type="checkbox" id="el-boost" checked /><span class="track"></span></span>
+              </label>
+            </div>
+
+            <label class="fld" for="voice-preview-tone">Sắc thái đọc thử (Dynamic Emotion TTS)</label>
+            <select id="voice-preview-tone">
+              <option value="shopee_mc">Nghiêm túc — Giới thiệu sách (shopee_mc)</option>
+              <option value="expert">Điềm tĩnh — Chuyên gia chính sách (expert)</option>
+              <option value="genz">Tươi vui — Tán gẫu / mát mát (genz)</option>
+              <option value="sing">Chill — Dẫn nhạc / thơ (sing)</option>
+            </select>
+            <label class="fld" for="voice-preview-text">Câu đọc thử chung</label>
+            <input id="voice-preview-text" value="Chào anh chị ghé phiên live sách chính hãng Alpha Books ạ, hôm nay cuốn Phi Lý Trí chỉ 119 nghìn thôi nha!" />
+            <div class="btn-row">
+              <button type="button" class="btn sky" onclick="previewElevenLabs()">Nghe thử ElevenLabs</button>
+              <button type="button" class="btn solid-mint" onclick="saveElevenLabs()">Lưu &amp; Áp dụng</button>
+            </div>
+            <audio id="el-player" controls></audio>
+          </div>
+
+          <!-- VIENEU LOCAL CARD -->
+          <div class="col">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title mint">
+                  <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                  VieNeu-TTS Local (0 đồng · 25 giọng)
+                </h2>
+              </div>
+              <div class="hint" id="voice-active-info" style="margin:0 0 10px;">Đang tải danh sách giọng...</div>
+              <label class="fld" for="voice-select">Chọn giọng có sẵn hoặc giọng Clone</label>
+              <select id="voice-select"></select>
+              <div class="btn-row">
+                <button type="button" class="btn sky" onclick="previewVoice()">Nghe thử giọng này</button>
+                <button type="button" class="btn mint" onclick="selectVoice()">Dùng VieNeu (0 đồng)</button>
+              </div>
+              <audio id="voice-player" controls></audio>
+
+              <div class="sub-box" style="margin-top:14px;">
+                <div class="fld" style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;">Clone giọng thật từ file mẫu (.wav/.mp3/.m4a)</div>
+                <input id="voice-upload-file" type="file" accept=".wav,.mp3,.m4a,.ogg,.flac" />
+                <div class="hint">Chọn đoạn giọng sạch 10–30 giây (không nhạc nền, ít ồn) — có thể lấy mẫu từ ElevenLabs để live 0 đồng.</div>
+                <button type="button" class="btn lavender full" onclick="uploadVoice()">Tải giọng mẫu lên &amp; Clone ngay</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title sky">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+                  Cảm Xúc Động &amp; Chuẩn Hóa -14 LUFS
+                </h2>
+                <button type="button" class="btn solid-mint sm" onclick="saveAudioFx()">Lưu</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <label class="switch-row" for="fx-loudnorm">
+                  <span>Chuẩn hóa phát thanh (-14 LUFS)<span class="sub-hint">Nén chống rè cho cả VieNeu &amp; ElevenLabs</span></span>
+                  <span class="switch"><input type="checkbox" id="fx-loudnorm" checked /><span class="track"></span></span>
+                </label>
+                <label class="switch-row" for="fx-emotion">
+                  <span>Dynamic Emotion TTS<span class="sub-hint">Tự đổi sắc thái nghiêm túc / tươi vui theo ngữ cảnh</span></span>
+                  <span class="switch"><input type="checkbox" id="fx-emotion" checked /><span class="track"></span></span>
+                </label>
+                <label class="switch-row" for="fx-cues">
+                  <span>Nhãn cảm xúc VieNeu<span class="sub-hint">Tự điểm [cười] · [thở dài] (tự lọc khỏi ElevenLabs)</span></span>
+                  <span class="switch"><input type="checkbox" id="fx-cues" checked /><span class="track"></span></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div id="vtab-motion" class="hidden">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title lavender">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Kho Chuyển Động Tự Đảo (Auto Motion Pool)
+              </h2>
+              <label class="switch" title="Tự động chuyển mượt giữa các video cử chỉ cả lúc nói lẫn lúc nghỉ">
+                <input type="checkbox" id="mp-ops-auto-sw" checked onchange="toggleMotionPoolAuto(this.checked)" />
+                <span class="track"></span>
+              </label>
+            </div>
+            <div class="hint" id="mp-ops-summary" style="margin:0 0 8px;">Đang tải danh sách clip trong kho...</div>
+            <div class="avatar-grid" id="avatar-grid" style="max-height:460px;overflow-y:auto;"><div class="hint" style="margin:0;">Đang tải...</div></div>
+            <div class="btn-row" style="margin:6px 0 8px;">
+              <button class="btn solid-mint sm" onclick="saveMotionPoolSelection()">Lưu danh sách xoay vòng</button>
+              <button class="btn sky sm" onclick="loadMotionPool()">Làm mới trạng thái</button>
+            </div>
+            <div class="sub-box" style="margin:6px 0 0;">
+              <div class="fld" style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;">Thêm video cử chỉ mới vào kho (.mp4, 5–8s cùng ảnh gốc)</div>
+              <div class="two-col">
+                <input id="av-new-id" placeholder="VD: act_smile" style="margin-bottom:6px;" />
+                <input id="av-new-file" type="file" accept=".mp4,.mov,.webm,.mkv" style="margin-bottom:6px;" />
+              </div>
+              <button class="btn lavender sm full" onclick="uploadNewAvatar()">Tải video &amp; Pre-bake thêm vào kho</button>
+              <div class="hint" id="av-build-msg" style="margin:6px 0 0;">MC tự chuyển mượt từ clip này sang clip khác cả lúc nhép miệng nói — không cần bấm tay.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: CATALOG & DIRECTOR -->
+      <section class="view" id="view-data">
+        <div class="view-head">
+          <div>
+            <h1 class="view-title">Kho Sách &amp; Đạo Diễn</h1>
+            <p class="view-desc">Quản lý 67 đầu sách Alpha Books, kịch bản Đạo diễn AI, lá chắn từ cấm sàn, FAQ và câu hỏi lạ.</p>
+          </div>
+        </div>
+
+        <div class="sub-tabs" role="tablist">
+          <button type="button" class="sub-tab active" id="sub-cat-btn" onclick="showDataTab('cat')">Bảng giá SP (<span id="cat-count">0</span>)</button>
+          <button type="button" class="sub-tab" id="sub-dir-btn" onclick="showDataTab('dir')">Đạo diễn AI &amp; Từ cấm</button>
+          <button type="button" class="sub-tab" id="sub-faq-btn" onclick="showDataTab('faq')">FAQ (<span id="faq-count">0</span>)</button>
+          <button type="button" class="sub-tab" id="sub-un-btn" onclick="showDataTab('un')">Câu hỏi lạ (<span id="un-count-2">0</span>)</button>
+        </div>
+
+        <div class="card">
+          <div id="dtab-cat">
+            <div class="bento-2" style="margin-bottom:12px;">
+              <div class="col">
+                <div class="sub-box" style="margin:0 0 12px;">
+                  <div class="fld" style="font-size:12.5px;font-weight:700;color:var(--mint);margin-bottom:5px;">Đồng bộ Google Sheet 1 chạm</div>
+                  <input id="sheet-url-input" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
+                  <label class="check-row"><input type="checkbox" id="sheet-replace" checked />Ghi đè toàn bộ kho theo bảng mới</label>
+                  <div class="btn-row">
+                    <button class="btn solid-mint sm" id="sheet-sync-btn" onclick="syncGoogleSheet()">Đồng bộ ngay từ Google Sheet</button>
+                  </div>
+                  <div class="hint" id="sheet-sync-msg" style="margin:6px 0 0;">Yêu cầu Sheet bật quyền "Ai có đường link đều xem được".</div>
+                </div>
+                <div class="sub-box" style="margin:0 0 12px;">
+                  <div class="fld" style="font-size:12.5px;font-weight:700;color:var(--lavender);margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span>Tra cứu &amp; Làm giàu từ shop.alphabooks.vn</span>
+                    <span class="badge llm" id="cat-deep-badge">0/67 có hồ sơ sâu</span>
+                  </div>
+                  <div class="key-row" style="margin-bottom:6px;">
+                    <input id="web-lookup-q" placeholder="Tên sách hoặc dán link https://shop.alphabooks.vn/..." style="margin:0;" />
+                    <button type="button" class="btn sky sm" onclick="testWebLookup()">Thử</button>
+                  </div>
+                  <div class="hint" id="web-lookup-msg" style="margin:0 0 7px;">AI tự tra web khi khách hỏi sâu (tác giả, số trang, bài học chính) hoặc hỏi sách ngoài kho.</div>
+                  <button type="button" class="btn lavender sm full" onclick="enrichCatalogFromWeb()">Làm giàu hồ sơ sâu 67 sách &amp; Tải ảnh bìa</button>
+                  <div class="hint" id="enrich-status-msg" style="margin:6px 0 0;">Chưa chạy đợt làm giàu kho nào.</div>
+                </div>
+                <div class="sub-box" style="margin:0;">
+                  <div class="fld" style="font-size:12.5px;font-weight:700;color:var(--text);">Nhập nhanh Excel / CSV</div>
+                  <input id="cat-import-file" type="file" accept=".csv,.xlsx,.xlsm" />
+                  <label class="check-row"><input type="checkbox" id="cat-import-replace" />Xóa danh sách cũ trước khi nhập</label>
+                  <div class="btn-row">
+                    <button class="btn sky sm" onclick="importCatalog()">Tải lên danh sách</button>
+                    <a class="btn sm" href="/api/catalog/template" download="catalog_template.csv" style="text-decoration:none;">File mẫu CSV</a>
+                  </div>
+                  <div class="hint" id="cat-import-msg" style="margin:6px 0 0;">Hỗ trợ Prefix Cache (&le;120 SP) / Top-8 Search (&gt;120 SP).</div>
+                </div>
+              </div>
+              <div class="sub-box" style="margin:0;">
+                <div class="fld" id="cat-form-title" style="font-size:12.5px;font-weight:700;color:var(--text);">Thêm / sửa sản phẩm</div>
+                <div class="two-col">
+                  <div><label class="fld" for="cat-code">Mã SP</label><input id="cat-code" placeholder="S68" /></div>
+                  <div><label class="fld" for="cat-name">Tên sản phẩm</label><input id="cat-name" placeholder="Tên sách" /></div>
+                </div>
+                <div class="three-col">
+                  <div><label class="fld" for="cat-price">Giá bìa</label><input id="cat-price" type="number" min="0" value="0" /></div>
+                  <div><label class="fld" for="cat-promo">Giá live</label><input id="cat-promo" type="number" min="0" value="0" /></div>
+                  <div><label class="fld" for="cat-unit">Đơn vị</label><input id="cat-unit" placeholder="cuốn" /></div>
+                </div>
+                <div class="two-col">
+                  <div><label class="fld" for="cat-stock">Tình trạng</label><input id="cat-stock" value="còn hàng" /></div>
+                  <div><label class="fld" for="cat-aliases">Từ khóa gọi tên</label><input id="cat-aliases" placeholder="ten ngan, s68" /></div>
+                </div>
+                <input id="cat-highlight" placeholder="Điểm nổi bật ngắn" />
+                <div class="btn-row">
+                  <button class="btn mint sm" onclick="saveCatalog()">Lưu SP</button>
+                  <button class="btn sm" onclick="resetCatForm()">Làm mới</button>
+                </div>
+              </div>
+            </div>
+            <input id="cat-search" placeholder="Tìm nhanh theo mã sách hoặc tên sách..." oninput="renderCatalogTable()" />
+            <input type="file" id="cover-hidden-input" accept=".jpg,.jpeg,.png,.webp" class="hidden" onchange="onCoverFilePicked(this)" />
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mã</th><th>Tên &amp; Điểm nổi bật</th><th>Giá live</th><th>Thao tác</th></tr></thead>
+                <tbody id="cat-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="dtab-dir" class="hidden">
+            <div class="bento-2">
+              <div class="card">
+            <div class="card-head">
+              <h2 class="card-title sky">
+                <svg class="ico" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="2.18"/><line x1="7" x2="7" y1="2" y2="22"/><line x1="17" x2="17" y1="2" y2="22"/><line x1="2" x2="22" y1="12" y2="12"/></svg>
+                Đạo diễn AI chủ động (60/30/10)
+              </h2>
+              <label class="switch" title="Bật/tắt AI tự viết kịch bản cuốn chiếu">
+                <input type="checkbox" id="dir-enabled" checked />
+                <span class="track"></span>
+              </label>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head"><span>Nhịp nghỉ giữa các câu</span><span class="slider-val" id="dir-pause-val">4.0s</span></div>
+              <input id="dir-pause" type="range" min="1.5" max="30" step="0.5" value="4" oninput="document.getElementById('dir-pause-val').textContent=Number(this.value).toFixed(1)+'s'" />
+            </div>
+
+            <label class="fld" for="dir-hint">Gợi ý chủ đề tức thì (chủ shop đạo diễn nóng)</label>
+            <input id="dir-hint" placeholder="VD: nhấn mạnh sách tiếng Anh, trời mưa hơi chill..." />
+            <div class="hint" id="dir-status">Chưa bật kịch bản nền.</div>
+            <div class="btn-row">
+              <button class="btn mint" onclick="saveDirector(false)">Lưu cài đặt đạo diễn</button>
+              <button class="btn sky" onclick="saveDirector(true)">Đổi mạch ngay</button>
+            </div>
+          </div>
+              <div class="card">
+          <div class="card-head">
+            <h2 class="card-title mint">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Lá chắn chống từ cấm sàn (Shopee / TikTok)
+            </h2>
+            <label class="switch" title="Bật/tắt tự động lọc từ cấm trước khi phát loa">
+              <input type="checkbox" id="comp-enabled" checked />
+              <span class="track"></span>
+            </label>
+          </div>
+          <div class="bento-2">
+            <div>
+              <label class="fld">Chọn sàn phát Live chính</label>
+              <div class="seg-toggle" style="margin-bottom:10px;">
+                <button type="button" class="seg-btn active" id="comp-plat-shopee" onclick="selectCompliancePlatform('shopee')">Shopee Live</button>
+                <button type="button" class="seg-btn" id="comp-plat-tiktok" onclick="selectCompliancePlatform('tiktok')">TikTok Shop Live</button>
+              </div>
+              <div class="hint" id="comp-summary" style="margin:0 0 10px;">Đang nạp bộ lọc mặc định...</div>
+
+              <label class="fld" for="comp-test-input">Thử lọc nhanh câu nói</label>
+              <div class="key-row">
+                <input id="comp-test-input" placeholder="VD: Kết bạn Zalo hoặc qua TikTok mua rẻ nhất thị trường" />
+                <button type="button" class="btn sky sm" onclick="testCompliance()">Kiểm tra</button>
+              </div>
+              <div class="test-box" id="comp-test-out"></div>
+            </div>
+            <div class="sub-box" style="margin:0;">
+              <div class="fld" style="font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:6px;">Từ cấm tự thêm (từ cấm → cụm thay thế an toàn)</div>
+              <div class="two-col">
+                <input id="comp-new-pat" placeholder="VD: số hotline" style="margin-bottom:6px;" />
+                <input id="comp-new-rep" placeholder="VD: tin nhắn shop" style="margin-bottom:6px;" />
+              </div>
+              <button type="button" class="btn lavender sm full" style="margin-bottom:8px;" onclick="addCustomComplianceRule()">+ Thêm quy tắc</button>
+              <div id="comp-custom-list" style="max-height:130px;overflow-y:auto;"></div>
+              <button type="button" class="btn solid-mint sm full" style="margin-top:8px;" onclick="saveCompliance()">Lưu &amp; Áp dụng Lá chắn</button>
+            </div>
+          </div>
+        </div>
+            </div>
+            <details class="extra-drawer">
+              <summary>
+                <span>Tiện ích phụ: Kho nhạc tặng khán giả (tùy chọn · mặc định tắt)</span>
+                <span style="font-size:11px;color:var(--subtle);">Bấm để mở ▾</span>
+              </summary>
+              <div class="drawer-body">
+                <div class="card">
+            <div class="card-head">
+              <h2 class="card-title rose">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                Kho nhạc tặng khán giả (assets/songs/)
+              </h2>
+              <label class="switch" title="Bật/tắt tự động tặng nhạc ủ ê">
+                <input type="checkbox" id="dir-song-sw" onchange="toggleSongGift(this.checked)" />
+                <span class="track"></span>
+              </label>
+            </div>
+            <label class="fld" for="song-select">Chọn bài phát / nhép môi</label>
+            <select id="song-select">
+              <option value="">Tự động xoay vòng (nhạc thật / vè ủ ê)</option>
+            </select>
+            <div class="btn-row">
+              <button class="btn rose" onclick="singNow()">Tặng bài hát ngay</button>
+              <button class="btn sm" onclick="deleteSelectedSong()">Xóa bài đang chọn</button>
+            </div>
+            <div class="sub-box" style="margin-top:10px;">
+              <label class="fld" for="song-upload-file">Tải thêm nhạc (.mp3, .wav, .m4a, .ogg, .flac)</label>
+              <input id="song-upload-file" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac" />
+              <div class="hint" id="song-info">Mẹo: nên cắt sẵn đoạn điệp khúc 15–35s, ưu tiên nhạc không bản quyền / AI tự tạo.</div>
+              <button class="btn lavender full" onclick="uploadSong()">Tải file nhạc lên</button>
+            </div>
+          </div>
+              </div>
+            </details>
+          </div>
+          <div id="dtab-faq" class="hidden">
+            <div class="bento-2" style="margin-bottom:12px;">
+              <div class="sub-box" style="margin:0;">
+                <div class="fld" style="font-size:12.5px;font-weight:700;color:var(--mint);margin-bottom:5px;">Đồng bộ Kịch bản FAQ từ Google Sheet (Whitelist)</div>
+                <input id="faq-sheet-url" value="https://docs.google.com/spreadsheets/d/15J3QbmsAkOwsKJwzTDyMvQIf6JyJJuvj8_INfFA5akY/edit?gid=1015459659#gid=1015459659" placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." />
+                <label class="check-row"><input type="checkbox" id="faq-sheet-replace" />Ghi đè toàn bộ (bỏ tick để gộp giữ 13 câu cũ)</label>
+                <div class="btn-row">
+                  <button class="btn solid-mint sm" id="faq-sheet-sync-btn" onclick="syncFaqSheet()">Đồng bộ FAQ từ Google Sheet</button>
+                </div>
+                <div class="hint" id="faq-sheet-msg" style="margin:6px 0 0;">Tự tách từ khóa (, hoặc ;), tự lọc emoji cho TTS và chỉ gửi Top-3 khớp nhất lên AI.</div>
+              </div>
+              <div class="sub-box" style="margin:0;">
+                <div class="fld" id="faq-form-title" style="font-size:12.5px;font-weight:700;color:var(--text);">Thêm câu trả lời FAQ mới</div>
+                <input type="hidden" id="faq-id" />
+                <label class="fld" for="faq-keywords">Từ khóa khách hay hỏi (cách nhau dấu phẩy)</label>
+                <input id="faq-keywords" placeholder="VD: tang qua, qua tang" />
+                <label class="fld" for="faq-answer">Câu MC trả lời</label>
+                <textarea id="faq-answer" rows="2" placeholder="Nhập câu trả lời rõ ràng, lịch sự..."></textarea>
+                <div class="btn-row">
+                  <button class="btn mint sm" onclick="saveFaq()">Lưu FAQ</button>
+                  <button class="btn sm" onclick="resetFaqForm()">Làm mới</button>
+                </div>
+              </div>
+            </div>
+            <input id="faq-search" placeholder="Tìm nhanh trong FAQ theo nhóm, chủ đề, từ khóa hoặc nội dung..." oninput="renderFaqTable()" />
+            <div class="table-wrap" style="max-height:460px;">
+              <table>
+                <thead><tr><th>Nhóm / Từ khóa</th><th>Câu MC trả lời</th><th>Thao tác</th></tr></thead>
+                <tbody id="faq-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="dtab-un" class="hidden">
+            <div id="teach-box" class="sub-box hidden">
+              <div class="fld" style="font-size:12.5px;font-weight:700;color:var(--peach);">Dạy MC trả lời câu hỏi này</div>
+              <div class="hint" id="teach-q-preview" style="margin:2px 0 8px;"></div>
+              <label class="fld" for="teach-keywords">Từ khóa</label>
+              <input id="teach-keywords" />
+              <label class="fld" for="teach-answer">Câu MC sẽ trả lời</label>
+              <textarea id="teach-answer" rows="2"></textarea>
+              <div class="btn-row">
+                <button class="btn mint sm" onclick="submitTeach()">Lưu vào FAQ</button>
+                <button class="btn sm" onclick="cancelTeach()">Hủy</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Thời gian</th><th>Khách</th><th>Câu hỏi</th><th>Thao tác</th></tr></thead>
+                <tbody id="un-body"><tr><td colspan="4" style="color:var(--muted)">Chưa có câu hỏi lạ nào.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SETTINGS & CONNECTIONS -->
+      <section class="view" id="view-settings">
+        <div class="view-head">
+          <div>
+            <h1 class="view-title">Cài Đặt &amp; Kết Nối</h1>
+            <p class="view-desc">Các thiết lập cài một lần: kết nối TikTok/Shopee, OBS Overlay, AI API, Watchdog 24/7 và sao lưu.</p>
+          </div>
+        </div>
+
+        <div class="sub-tabs" role="tablist">
+          <button type="button" class="sub-tab active" id="stab-connect-btn" onclick="showSettingsTab('connect')">Kết nối Live &amp; OBS Overlay</button>
+          <button type="button" class="sub-tab" id="stab-ai-btn" onclick="showSettingsTab('ai')">AI API &amp; Hành vi</button>
+          <button type="button" class="sub-tab" id="stab-ops-btn" onclick="showSettingsTab('ops')">Vận hành 24/7 &amp; Sao lưu</button>
+        </div>
+
+        <div id="stab-connect">
+          <div class="bento-2">
+            <div class="card">
+            <div class="card-head">
+              <h2 class="card-title peach">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><circle cx="12" cy="12" r="2"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+                Kéo bình luận thật (TikTok &amp; Shopee)
+              </h2>
+              <span class="badge" id="tt-status-badge">Chưa kết nối</span>
+            </div>
+            <label class="fld" for="tt-username">TikTok Live (@username kênh đang phát)</label>
+            <div class="key-row">
+              <input id="tt-username" placeholder="VD: alphabooks.official" />
+              <button class="btn solid-mint sm" id="tt-connect-btn" onclick="connectTikTok()">Kết nối</button>
+              <button class="btn rose sm" onclick="disconnectTikTok()">Ngắt</button>
+            </div>
+            <label class="check-row"><input type="checkbox" id="tt-welcome" />Tự chào khách mới vào phòng (cách nhau ≥25 giây)</label>
+            <div class="hint" id="tt-meta">Đang chờ nhập @username TikTok đang phát live.</div>
+
+            <div class="sub-box" style="margin:10px 0 0;">
+              <div class="fld" style="font-size:12px;font-weight:700;color:var(--sky);margin-bottom:4px;">Shopee Live — Tiện ích Chrome nội bộ (an toàn)</div>
+              <div class="key-row" style="margin-bottom:6px;">
+                <input id="shopee-ext-path" readonly value="shopee-chrome-bridge" style="font-family:var(--font-mono);font-size:11px;" />
+                <button class="btn sky sm" onclick="copyShopeeExtPath()">Copy</button>
+              </div>
+              <div class="hint" style="margin:0;">Mở <code>chrome://extensions</code> → bật <b>Chế độ nhà phát triển</b> → <b>Tải tiện ích đã giải nén</b> → chọn thư mục trên.</div>
+            </div>
+          </div>
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title lavender">
+                  <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                  OBS Overlay (9:16 Dọc)
+                </h2>
+              </div>
+              <label class="fld" for="obs-url-input">Nguồn Trình duyệt OBS (1080×1920)</label>
+              <div class="key-row">
+                <input id="obs-url-input" readonly value="http://127.0.0.1:8090/overlay" style="font-family:var(--font-mono);font-size:11.5px;" />
+                <button class="btn sky sm" onclick="copyOverlayUrl()">Copy</button>
+                <button class="btn sm" onclick="window.open('/overlay?demo=1','_blank')">Xem thử</button>
+              </div>
+              <div class="sub-box" style="margin:8px 0 0;">
+                <div class="btn-row" style="margin-bottom:8px;">
+                  <label class="check-row" style="margin:0;"><input type="checkbox" id="ov-card" checked onchange="saveOverlayConfig()" />Thẻ sách nổi</label>
+                  <label class="check-row" style="margin:0;"><input type="checkbox" id="ov-sub" checked onchange="saveOverlayConfig()" />Phụ đề MC</label>
+                  <label class="check-row" style="margin:0;"><input type="checkbox" id="ov-ticker" checked onchange="saveOverlayConfig()" />Dải ưu đãi trên</label>
+                </div>
+                <label class="fld" for="ov-ticker-text">Chữ chạy trên dải ưu đãi</label>
+                <input id="ov-ticker-text" placeholder="Chữ chạy trên dải ưu đãi..." style="margin-bottom:8px;font-size:12px;" />
+                <button class="btn solid-mint sm full" onclick="saveOverlayConfig()">Lưu hiển thị Overlay</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2 class="card-title mint">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" x2="21" y1="6" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                Kết Nối Gian Hàng Shopee (Sản phẩm · Giá Sale · Tồn kho)
+              </h2>
+              <span class="badge guard" id="sp-bag-badge">Chưa đồng bộ</span>
+            </div>
+
+            <div class="bento-2">
+              <div class="sub-box" style="margin:0;">
+                <div class="fld" style="font-size:12.5px;font-weight:700;color:var(--mint);margin-bottom:6px;">Nguồn 1 (Dùng ngay): Tiện ích Chrome đọc Giỏ Live v1.1</div>
+                <div class="hint" id="sp-bag-meta" style="margin:0 0 8px;">Chưa nhận dữ liệu giỏ hàng từ tiện ích Chrome.</div>
+                <div class="hint" style="margin:0 0 8px;">
+                  1. Vào <code>chrome://extensions</code> bấm <b>Tải lại (Reload)</b> tiện ích <b>Alpha Books Live Bridge</b>.<br />
+                  2. Mở tab phòng Live trên <code>banhang.shopee.vn</code> hoặc <code>creator.shopee.vn</code>.<br />
+                  3. Tiện ích tự đồng bộ sản phẩm, giá sale, tình trạng hết hàng &amp; mã đang ghim mỗi <b>2 phút</b> (hoặc bấm nút xanh ngay trong popup tiện ích).
+                </div>
+                <button type="button" class="btn sky sm" onclick="loadShopeeConfig()">Làm mới trạng thái đồng bộ</button>
+              </div>
+
+              <div class="sub-box" style="margin:0;">
+                <div class="fld" style="font-size:12.5px;font-weight:700;color:var(--lavender);margin-bottom:6px;">Nguồn 2 (Chính thống): Shopee Open Platform API v2</div>
+                <div class="two-col">
+                  <div><label class="fld" for="sp-partner-id">Partner ID</label><input id="sp-partner-id" placeholder="VD: 2001234" /></div>
+                  <div><label class="fld" for="sp-shop-id">Shop ID</label><input id="sp-shop-id" placeholder="VD: 88990011" /></div>
+                </div>
+                <label class="fld" for="sp-partner-key">Partner Key (để trống nếu giữ key cũ)</label>
+                <div class="key-row" style="margin-bottom:6px;">
+                  <input id="sp-partner-key" type="password" placeholder="Dán Partner Key..." autocomplete="off" />
+                  <button type="button" class="btn sm" onclick="toggleKeyVis('sp-partner-key', this)">Hiện</button>
+                </div>
+                <div class="hint" id="sp-key-hint" style="margin:0 0 8px;">Chưa lưu Partner Key.</div>
+                <div class="two-col">
+                  <div><label class="fld" for="sp-session-id">Livestream Session ID (tùy chọn)</label><input id="sp-session-id" placeholder="Trống = đồng bộ kho đang bán" /></div>
+                  <div><label class="fld" for="sp-interval">Tự cập nhật mỗi (giây)</label><input id="sp-interval" type="number" min="60" max="900" value="150" /></div>
+                </div>
+                <label class="switch-row" for="sp-auto-sync" style="margin-bottom:9px;">
+                  <span>Tự cập nhật giá sale &amp; tồn kho nền<span class="sub-hint">Chỉ chạy khi đã ủy quyền Shop OAuth</span></span>
+                  <span class="switch"><input type="checkbox" id="sp-auto-sync" /><span class="track"></span></span>
+                </label>
+                <div class="btn-row">
+                  <button type="button" class="btn mint sm" onclick="saveShopeeConfig(false)">Lưu cấu hình</button>
+                  <button type="button" class="btn sky sm" onclick="openShopeeAuthUrl()">Ủy quyền Shop (OAuth)</button>
+                  <button type="button" class="btn solid-mint sm" id="sp-sync-api-btn" onclick="syncShopeeApiNow()">Đồng bộ API ngay</button>
+                </div>
+                <div class="hint" id="sp-api-msg" style="margin:6px 0 0;">Hỗ trợ phân loại (lẻ/combo), giá Flash Sale, tồn kho và voucher kênh Live.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="stab-ai" class="hidden">
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-head" style="margin-bottom:9px;">
+              <h2 class="card-title mint">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/></svg>
+                Hành Vi Thông Minh Của AI
+              </h2>
+            </div>
+            <div class="three-col">
+              <label class="switch-row" for="tune-memory">
+                <span>Nhớ mạch khách<span class="sub-hint">5 lượt / 10 phút</span></span>
+                <span class="switch"><input type="checkbox" id="tune-memory" checked onchange="saveSpeechTuning()" /><span class="track"></span></span>
+              </label>
+              <label class="switch-row" for="tune-chunk">
+                <span>Tách câu nói sớm<span class="sub-hint">Đỡ trễ khi đọc dài</span></span>
+                <span class="switch"><input type="checkbox" id="tune-chunk" checked onchange="saveSpeechTuning()" /><span class="track"></span></span>
+              </label>
+              <label class="switch-row" for="tune-weblookup">
+                <span>Tự tra web Alpha<span class="sub-hint">shop.alphabooks.vn</span></span>
+                <span class="switch"><input type="checkbox" id="tune-weblookup" checked onchange="saveWebLookupToggle()" /><span class="track"></span></span>
+              </label>
+            </div>
+          </div>
+          <div class="card">
+          <div class="seg-toggle">
+            <button type="button" id="ai-mode-builtin-btn" class="seg-btn active" onclick="switchAiMode('builtin')">Nhà cung cấp mô hình bên thứ ba</button>
+            <button type="button" id="ai-mode-custom-btn" class="seg-btn" onclick="switchAiMode('custom')">API mô hình tùy chỉnh</button>
+          </div>
+
+          <div id="ai-view-builtin">
+            <div class="bento-2">
+              <div class="sub-box" style="margin:0;">
+                <div class="fld" style="font-size:13px;font-weight:700;color:var(--mint);margin-bottom:6px;">AI Chính</div>
+                <label class="fld" for="ai-primary-provider">Nhà cung cấp</label>
+                <select id="ai-primary-provider">
+                  <option value="none">Tắt (chạy 0đ bằng Cache/FAQ)</option>
+                  <option value="deepseek">DeepSeek (rẻ nhất, có Prefix Cache)</option>
+                  <option value="gemini">Gemini (Flash-Lite — nhanh đều)</option>
+                  <option value="openai">OpenAI (GPT-4o-mini)</option>
+                </select>
+                <label class="fld" for="ai-primary-key">API Key (bỏ qua nếu dùng API tùy chỉnh)</label>
+                <div class="key-row">
+                  <input id="ai-primary-key" type="password" placeholder="Để trống nếu giữ key cũ" autocomplete="off" />
+                  <button type="button" class="btn sm" onclick="toggleKeyVis('ai-primary-key', this)">Hiện</button>
+                  <button type="button" class="btn sm rose hidden" id="ai-primary-clear-btn" onclick="markClearKey('primary')">Xóa</button>
+                </div>
+                <div class="hint" id="ai-primary-hint">Chưa lưu key.</div>
+                <div class="two-col">
+                  <div><label class="fld" for="ai-primary-model">Tên model</label><input id="ai-primary-model" placeholder="deepseek-chat" /></div>
+                  <div><label class="fld" for="ai-primary-timeout">Timeout (giây)</label><input id="ai-primary-timeout" type="number" step="0.5" min="1" max="30" value="10" /></div>
+                </div>
+                <button type="button" class="btn sky sm" onclick="testLlm('primary')">Kiểm tra kết nối</button>
+                <div class="test-box" id="ai-primary-test"></div>
+              </div>
+
+              <div class="sub-box" style="margin:0;">
+                <div class="fld" style="font-size:13px;font-weight:700;color:var(--lavender);margin-bottom:6px;">AI Dự Phòng</div>
+                <label class="fld" for="ai-fb-provider">Nhà cung cấp</label>
+                <select id="ai-fb-provider">
+                  <option value="none">Tắt (lùi về Cache cứng 0đ)</option>
+                  <option value="gemini">Gemini (Flash-Lite)</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="openai">OpenAI (GPT-4o-mini)</option>
+                </select>
+                <label class="fld" for="ai-fb-key">API Key (bỏ qua nếu dùng API tùy chỉnh)</label>
+                <div class="key-row">
+                  <input id="ai-fb-key" type="password" placeholder="Để trống nếu giữ key cũ" autocomplete="off" />
+                  <button type="button" class="btn sm" onclick="toggleKeyVis('ai-fb-key', this)">Hiện</button>
+                  <button type="button" class="btn sm rose hidden" id="ai-fb-clear-btn" onclick="markClearKey('fallback')">Xóa</button>
+                </div>
+                <div class="hint" id="ai-fb-hint">Chưa lưu key.</div>
+                <label class="fld" for="ai-fb-model">Tên model</label>
+                <input id="ai-fb-model" placeholder="gemini-2.5-flash-lite" />
+                <button type="button" class="btn sky sm" onclick="testLlm('fallback')">Kiểm tra kết nối</button>
+                <div class="test-box" id="ai-fb-test"></div>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:12px;">
+              <button class="btn solid-mint" onclick="saveLlmConfig()">Lưu &amp; Áp dụng ngay</button>
+            </div>
+          </div>
+
+          <div id="ai-view-custom" class="hidden">
+            <div class="bento-2">
+              <div class="sub-box" style="margin:0;">
+                <label class="fld" for="cp-id">ID nhà cung cấp</label>
+                <input id="cp-id" placeholder="acme-gateway" autocomplete="off" />
+                <label class="fld" for="cp-name">Tên hiển thị</label>
+                <input id="cp-name" placeholder="Relay Trung Gian" />
+                <label class="fld" for="cp-base-url">URL gốc</label>
+                <input id="cp-base-url" placeholder="https://gateway.example/v1" autocomplete="off" />
+                <label class="fld" for="cp-protocol">Giao thức API</label>
+                <select id="cp-protocol">
+                  <option value="openai_chat">OpenAI Chat Completions</option>
+                  <option value="anthropic_messages">Anthropic Messages</option>
+                  <option value="gemini_generate">Gemini GenerateContent</option>
+                </select>
+                <label class="fld" for="cp-key">Khóa API</label>
+                <div class="key-row">
+                  <input id="cp-key" type="password" placeholder="Nhập khóa API của bạn" autocomplete="off" />
+                  <button type="button" class="btn sm" onclick="toggleKeyVis('cp-key', this)">Hiện</button>
+                </div>
+                <div class="hint" id="cp-key-hint">Chưa lưu key.</div>
+                <div class="btn-row" style="justify-content:space-between;margin-bottom:6px;">
+                  <label class="fld" style="margin:0;">Mô hình</label>
+                  <button type="button" class="btn sm sky" onclick="fetchCustomModels()">Tải mô hình có sẵn</button>
+                </div>
+                <div class="model-box" id="cp-models-box"><div class="hint" style="margin:0;">Chưa thêm model nào.</div></div>
+                <div class="key-row">
+                  <input id="cp-model-add" placeholder="Nhập Model ID rồi bấm + Thêm" autocomplete="off" />
+                  <button type="button" class="btn sm" onclick="addManualModel()">+ Thêm</button>
+                </div>
+                <div id="cp-remote-picker" class="hidden" style="margin-bottom:8px;">
+                  <select id="cp-remote-select" onchange="pickRemoteModel()" style="margin:0;"></select>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn sky sm" onclick="testCustomProvider()">Kiểm tra</button>
+                  <button type="button" class="btn solid-mint sm" onclick="saveCustomProvider(true)">Lưu &amp; Đặt làm AI Chính</button>
+                  <button type="button" class="btn sm" onclick="resetCustomForm()">Làm mới</button>
+                </div>
+                <div class="test-box" id="cp-test-box"></div>
+              </div>
+
+              <div class="sub-box" style="margin:0;">
+                <div class="fld" style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;">Danh sách API tùy chỉnh đã lưu</div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>ID / Tên</th><th>Giao thức</th><th>Thao tác</th></tr></thead>
+                    <tbody id="cp-list-body"><tr><td colspan="3" style="color:var(--muted)">Chưa có API tùy chỉnh.</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <div id="stab-ops" class="hidden">
+          <div class="bento-2">
+            <div class="card">
+            <div class="card-head">
+              <h2 class="card-title mint">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Watchdog Tự hồi sinh 24/7 &amp; Telegram
+              </h2>
+              <label class="switch" title="Bật/tắt Watchdog tự khởi động lại dịch vụ bị treo">
+                <input type="checkbox" id="wd-running-sw" onchange="toggleWatchdog(this.checked)" />
+                <span class="track"></span>
+              </label>
+            </div>
+            <div class="hint" id="wd-status-txt" style="margin:0 0 10px;">Trạng thái: chưa bật.</div>
+            <div class="two-col">
+              <div><label class="fld" for="wd-gpu-limit">Ngưỡng cảnh báo GPU (°C)</label><input id="wd-gpu-limit" type="number" min="65" max="92" value="82" /></div>
+              <div><label class="fld" for="wd-chat-id">Telegram Chat ID</label><input id="wd-chat-id" placeholder="VD: 123456789" /></div>
+            </div>
+            <label class="fld" for="wd-bot-token">Telegram Bot Token (để trống nếu giữ token cũ)</label>
+            <div class="key-row">
+              <input id="wd-bot-token" type="password" placeholder="123456:ABC-..." autocomplete="off" />
+              <button type="button" class="btn sm" onclick="toggleKeyVis('wd-bot-token', this)">Hiện</button>
+            </div>
+            <div class="hint" id="wd-token-hint">Chưa cấu hình Telegram Bot.</div>
+            <div class="btn-row">
+              <button class="btn solid-mint sm" onclick="saveWatchdogConfig(false)">Lưu Watchdog &amp; Telegram</button>
+              <button class="btn sky sm" onclick="testTelegram()">Gửi thử Telegram</button>
+              <button class="btn rose sm" onclick="saveWatchdogConfig(true)">Xóa Telegram</button>
+            </div>
+          </div>
+            <div class="col">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title sky">
+                  <svg class="ico" viewBox="0 0 24 24"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  Thống kê Chi phí &amp; Khóa Ngân sách
+                </h2>
+              </div>
+              <div class="three-col" style="margin-bottom:10px;">
+                <div class="stat-tile" style="padding:8px 10px;">
+                  <span class="stat-label">ElevenLabs (ký tự)</span>
+                  <span class="stat-val" id="bg-el-chars">0</span>
+                </div>
+                <div class="stat-tile" style="padding:8px 10px;">
+                  <span class="stat-label">Lượt gọi AI (LLM)</span>
+                  <span class="stat-val" id="bg-llm-calls">0</span>
+                </div>
+                <div class="stat-tile" style="padding:8px 10px;">
+                  <span class="stat-label">Ước tính hôm nay</span>
+                  <span class="stat-val" id="bg-est-vnd">0đ</span>
+                </div>
+              </div>
+              <div class="two-col">
+                <div><label class="fld" for="bg-el-limit">Trần ký tự ElevenLabs (0 = không khóa)</label><input id="bg-el-limit" type="number" min="0" value="0" /></div>
+                <div><label class="fld" for="bg-llm-limit">Trần lượt AI/ngày (0 = không khóa)</label><input id="bg-llm-limit" type="number" min="0" value="0" /></div>
+              </div>
+              <label class="switch-row" for="bg-auto-fb" style="margin-bottom:9px;">
+                <span>Tự hạ về 0đ khi chạm ngưỡng<span class="sub-hint">Mặc định tắt (chỉ đếm thống kê)</span></span>
+                <span class="switch"><input type="checkbox" id="bg-auto-fb" /><span class="track"></span></span>
+              </label>
+              <button class="btn mint sm full" onclick="saveBudget()">Lưu cài đặt thống kê / trần chi phí</button>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title rose">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                  Sao lưu &amp; Khôi phục 1 chạm (.zip)
+                </h2>
+              </div>
+              <div class="btn-row">
+                <a class="btn sky sm" href="/api/backup/export" download style="text-decoration:none;">Tải bản sao lưu (.zip)</a>
+                <span class="hint" style="margin:0;">Không kèm API Key để bảo mật.</span>
+              </div>
+              <div class="key-row" style="margin:8px 0 0;">
+                <input id="backup-file" type="file" accept=".zip" style="margin:0;" />
+                <button class="btn lavender sm" onclick="restoreBackup()">Khôi phục</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title mint">
+                  <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+                  Thông Số Máy &amp; Tự Tối Ưu Cấu Hình
+                </h2>
+                <span class="badge llm" id="hw-tier-badge">Đang đọc...</span>
+              </div>
+              <div class="hint" id="hw-summary" style="margin:0 0 8px;">Đang quét GPU, VRAM, RAM và CPU của máy...</div>
+              <div class="btn-row">
+                <button type="button" class="btn sky sm" onclick="loadHardwareProfile()">Quét lại thông số</button>
+                <button type="button" class="btn solid-mint sm" onclick="applyHardwareProfile()">Áp dụng cấu hình tối ưu cho máy này</button>
+              </div>
+              <div class="hint" id="hw-apply-msg" style="margin:6px 0 0;">Tự chỉnh batch_size, FPS và số clip chuyển động theo đúng VRAM/RAM (khởi động lại MC :8010 để có hiệu lực).</div>
+            </div>
+          </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap" role="status" aria-live="polite"></div>
+
+  <script>
+    let cachedUnanswered = [];
+    let cachedFaq = [];
+    let cachedCatalog = [];
+    let cachedCustomProviders = [];
+    let cpModels = [];
+    let teachingQuestion = "";
+    let idleEnabled = false;
+    let clearPrimaryKey = false;
+    let clearFallbackKey = false;
+    let clearElKey = false;
+    let elPresets = [];
+    let currentElData = {};
+    let currentPinnedSku = "";
+    let compPlatform = "shopee";
+    let compCustomRules = [];
+    let pendingCoverSku = "";
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+
+    function toast(text, type = "ok") {
+      const wrap = document.getElementById("toast-wrap");
+      const el = document.createElement("div");
+      el.className = "toast" + (type === "err" ? " err" : (type === "warn" ? " warn" : ""));
+      el.textContent = text;
+      wrap.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    // Theme (Dark / Light Pastel)
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem("ab_theme", t);
+      const ico = document.getElementById("theme-ico");
+      if (t === "light") {
+        ico.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      } else {
+        ico.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+      }
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem("ab_theme") || "dark");
+
+    // Navigation (4 clean studio tabs + legacy route aliases)
+    function showView(name) {
+      if (name === "director") { showView("data"); showDataTab("dir"); return; }
+      if (name === "ai") { showView("settings"); showSettingsTab("ai"); return; }
+      if (name === "ops") { showView("settings"); showSettingsTab("ops"); return; }
+      const target = ["live", "voice", "data", "settings"].includes(name) ? name : "live";
+      ["live", "voice", "data", "settings"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("active", v === target);
+        document.getElementById("nav-" + v).classList.toggle("active", v === target);
+      });
+      if (target === "data") { loadCatalog(); loadFaq(); loadSongs(); loadCompliance(); }
+      if (target === "voice") { loadVoices(); loadBudget(); loadAudioFx(); loadMotionPool(); }
+      if (target === "settings") { loadLiveReaders(); loadShopeeConfig(); loadLlmConfig(); loadWatchdog(); loadBudget(); loadHardwareProfile(); }
+    }
+
+    function showLiveCmdTab(tab) {
+      const isSpeak = tab !== "test";
+      document.getElementById("lcmd-speak").classList.toggle("hidden", !isSpeak);
+      document.getElementById("lcmd-test").classList.toggle("hidden", isSpeak);
+      document.getElementById("lcmd-speak-btn").classList.toggle("active", isSpeak);
+      document.getElementById("lcmd-test-btn").classList.toggle("active", !isSpeak);
+    }
+
+    function showVoiceTab(tab) {
+      const isVoice = tab !== "motion";
+      document.getElementById("vtab-voice").classList.toggle("hidden", !isVoice);
+      document.getElementById("vtab-motion").classList.toggle("hidden", isVoice);
+      document.getElementById("vtab-voice-btn").classList.toggle("active", isVoice);
+      document.getElementById("vtab-motion-btn").classList.toggle("active", !isVoice);
+      if (!isVoice) loadMotionPool();
+    }
+
+    function showDataTab(name) {
+      ["cat", "dir", "faq", "un"].forEach(t => {
+        document.getElementById("dtab-" + t).classList.toggle("hidden", t !== name);
+        document.getElementById("sub-" + t + "-btn").classList.toggle("active", t === name);
+      });
+      if (name === "faq") loadFaq();
+      if (name === "cat") loadCatalog();
+      if (name === "dir") { loadSongs(); loadCompliance(); }
+    }
+
+    function showSettingsTab(name) {
+      ["connect", "ai", "ops"].forEach(t => {
+        document.getElementById("stab-" + t).classList.toggle("hidden", t !== name);
+        document.getElementById("stab-" + t + "-btn").classList.toggle("active", t === name);
+      });
+      if (name === "connect") { loadLiveReaders(); loadShopeeConfig(); }
+      if (name === "ai") loadLlmConfig();
+      if (name === "ops") { loadWatchdog(); loadBudget(); loadHardwareProfile(); }
+    }
+
+    function toggleHealthPopover(ev) {
+      if (ev) ev.stopPropagation();
+      const pop = document.getElementById("sys-health-popover");
+      if (pop) pop.classList.toggle("hidden");
+    }
+    document.addEventListener("click", (ev) => {
+      const pop = document.getElementById("sys-health-popover");
+      const wrap = pop && pop.parentElement;
+      if (pop && wrap && !wrap.contains(ev.target)) pop.classList.add("hidden");
+    });
+
+    function toggleKeyVis(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.textContent = show ? "Ẩn" : "Hiện";
+    }
+
+    function setSvc(id, ok) {
+      const el = document.getElementById("svc-" + id);
+      if (el) el.classList.toggle("ok", !!ok);
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        const s = data.services || {};
+        const svcFlags = [
+          ["mediamtx", !!(s.mediamtx && s.mediamtx.ok)],
+          ["tts", !!(s.tts && s.tts.ok)],
+          ["livetalking", !!(s.livetalking && s.livetalking.ok)],
+          ["brain", !!(s.brain && s.brain.ok)],
+        ];
+        svcFlags.forEach(([k, v]) => setSvc(k, v));
+        const okCount = svcFlags.filter(([, v]) => v).length;
+        const hp = document.getElementById("sys-health-pill");
+        const ht = document.getElementById("sys-health-txt");
+        if (hp) hp.classList.toggle("ok", okCount === 4);
+        if (ht) ht.textContent = okCount === 4 ? "Hệ thống: 4/4 Xanh" : `Hệ thống: ${okCount}/4 · Kiểm tra`;
+
+        const g = data.gpu || {};
+        const gpuEl = document.getElementById("gpu-stat");
+        if (g.ok) {
+          const freeGb = ((g.vram_total_mb - g.vram_used_mb) / 1024).toFixed(1);
+          gpuEl.textContent = `VRAM ${freeGb}G free · ${g.temp_c}°C`;
+          gpuEl.classList.toggle("warn", (g.vram_total_mb - g.vram_used_mb) < 4000);
+        } else {
+          gpuEl.textContent = "GPU: --";
+        }
+
+        const cfg = data.config || {};
+        const rt = data.runtime || {};
+        idleEnabled = !!rt.idle_loop_enabled;
+        currentPinnedSku = rt.pinned_sku || "";
+        const pinBadge = document.getElementById("top-pin-badge");
+        if (pinBadge) pinBadge.textContent = currentPinnedSku ? `Ghim: ${currentPinnedSku}` : "Chưa ghim sách";
+        const platPill = document.getElementById("plat-pill");
+        if (platPill) {
+          const pName = rt.platform === "tiktok" ? "TikTok" : "Shopee";
+          platPill.innerHTML = `<span class="sdot" style="background:${rt.compliance_enabled === false ? "var(--subtle)" : "var(--mint)"}"></span>Sàn: ${pName}`;
+        }
+        if (!window._ovSynced && rt.overlay) {
+          document.getElementById("ov-card").checked = rt.overlay.show_card !== false;
+          document.getElementById("ov-sub").checked = rt.overlay.show_subtitle !== false;
+          document.getElementById("ov-ticker").checked = rt.overlay.show_ticker !== false;
+          document.getElementById("ov-ticker-text").value = rt.overlay.ticker_text || "";
+          document.getElementById("obs-url-input").value = `${location.origin}/overlay`;
+          window._ovSynced = true;
+        }
+        if (!window._sheetSynced && rt.google_sheet_url) {
+          const sInp = document.getElementById("sheet-url-input");
+          if (sInp && !sInp.value) sInp.value = rt.google_sheet_url;
+          window._sheetSynced = true;
+        }
+        if (!window._faqSheetSynced && rt.faq_sheet_url) {
+          const fInp = document.getElementById("faq-sheet-url");
+          if (fInp) fInp.value = rt.faq_sheet_url;
+          window._faqSheetSynced = true;
+        }
+        if (!window._tuneSynced) {
+          const tm = document.getElementById("tune-memory");
+          const tc = document.getElementById("tune-chunk");
+          const tw = document.getElementById("tune-weblookup");
+          const tg = document.getElementById("tune-gesture");
+          if (tm) tm.checked = rt.user_memory_enabled !== false;
+          if (tc) tc.checked = rt.sentence_chunking_enabled !== false;
+          if (tw) tw.checked = rt.web_lookup_enabled !== false;
+          if (tg) tg.checked = rt.auto_gesture_enabled !== false;
+          window._tuneSynced = true;
+        }
+        const fsBadge = document.getElementById("fs-status-badge");
+        if (fsBadge) {
+          const fs = rt.flash_sale || {};
+          if (fs.active && fs.remaining_sec > 0) {
+            const mm = String(Math.floor(fs.remaining_sec / 60)).padStart(2, "0");
+            const ss = String(fs.remaining_sec % 60).padStart(2, "0");
+            fsBadge.textContent = `${mm}:${ss}`;
+          } else {
+            fsBadge.textContent = "Đang tắt";
+          }
+        }
+        const opsTag = document.getElementById("side-ops-tag");
+        if (opsTag) opsTag.textContent = rt.tiktok_connected ? "Live" : "Lab";
+        document.getElementById("rack-idle-sw").checked = idleEnabled;
+        document.getElementById("rack-idle-txt").textContent = idleEnabled ? "Đang bật" : "Đang tắt";
+        document.getElementById("rack-dir-sw").checked = !!rt.auto_director_enabled;
+        const songOn = !!rt.song_gift_enabled;
+        const rSongSw = document.getElementById("rack-song-sw"); if (rSongSw) rSongSw.checked = songOn;
+        const rSongTxt = document.getElementById("rack-song-txt"); if (rSongTxt) rSongTxt.textContent = songOn ? "Đang bật" : "Đang tắt";
+        const dirSongEl = document.getElementById("dir-song-sw");
+        if (dirSongEl) dirSongEl.checked = songOn;
+
+        document.getElementById("cat-count").textContent = rt.catalog_count ?? 0;
+        document.getElementById("faq-count").textContent = rt.faq_count ?? 0;
+        document.getElementById("stat-catalog").textContent = `${rt.catalog_count ?? 0} / ${rt.faq_count ?? 0}`;
+        document.getElementById("stat-retrieval").textContent = cfg.retrieval_mode === "full_prefix_cache"
+          ? `Prefix Cache (≤${cfg.prefix_cache_threshold || 120})` : `Top-8 Search`;
+        document.getElementById("stat-llm").textContent = cfg.llm_enabled ? cfg.llm_provider : "0đ (Offline)";
+        document.getElementById("stat-llm-fb").textContent = `Dự phòng: ${cfg.llm_fallback_enabled ? cfg.llm_fallback_provider : "Cache"}`;
+        document.getElementById("top-llm-badge").textContent = `AI: ${cfg.llm_enabled ? cfg.llm_provider : "Cache 0đ"}`;
+        document.getElementById("stat-dir-q").textContent = `${rt.director_queue_size || 0} đoạn`;
+        document.getElementById("stat-dir-rot").textContent = `Đã quay ${rt.director_rotated_books || 0}/${rt.catalog_count || 0} sách`;
+        document.getElementById("stat-spam").textContent = `${rt.dropped_spam || 0} / ${rt.ignored_by_ai || 0}`;
+        document.getElementById("stat-cmt-mode").textContent = `Nguồn cmt: ${cfg.comment_mode || "mock"}`;
+
+        if (!window._directorSynced) {
+          document.getElementById("dir-enabled").checked = !!rt.auto_director_enabled;
+          const pVal = rt.idle_pause_sec ?? 4;
+          document.getElementById("dir-pause").value = pVal;
+          document.getElementById("dir-pause-val").textContent = Number(pVal).toFixed(1) + "s";
+          document.getElementById("dir-hint").value = rt.director_hint || "";
+          window._directorSynced = true;
+        }
+        const dirEl = document.getElementById("dir-status");
+        if (dirEl) {
+          const modeLabel = rt.auto_director_enabled && cfg.llm_enabled ? "AI tự đạo diễn" : "Kịch bản cứng dự phòng";
+          const prefTxt = rt.director_prefetching ? " · đang viết cụm mới..." : "";
+          const errTxt = rt.director_last_error ? ` · lỗi: ${rt.director_last_error}` : "";
+          dirEl.textContent = `${modeLabel} · hàng chờ: ${rt.director_queue_size || 0} đoạn · đã quay vòng: ${rt.director_rotated_books || 0}/${rt.catalog_count || 0} sách${prefTxt}${errTxt}`;
+        }
+      } catch (e) {
+        setSvc("brain", false);
+        const hp = document.getElementById("sys-health-pill"); if (hp) hp.classList.remove("ok");
+        const ht = document.getElementById("sys-health-txt"); if (ht) ht.textContent = "Hệ thống: Mất kết nối Brain";
+      }
+    }
+
+    async function refreshLogs() {
+      try {
+        const [hRes, uRes] = await Promise.all([fetch("/api/history"), fetch("/api/unanswered")]);
+        const h = (await hRes.json()).items || [];
+        cachedUnanswered = (await uRes.json()).items || [];
+        document.getElementById("un-count").textContent = cachedUnanswered.length;
+        document.getElementById("un-count-2").textContent = cachedUnanswered.length;
+
+        const toneLabels = { genz: "GenZ", shopee_mc: "MC", expert: "Chuyên gia", ignore: "Bỏ qua" };
+        const hb = document.getElementById("hist-body");
+        hb.innerHTML = h.length ? h.map(x => {
+          const isLlm = String(x.layer || "").startsWith("llm:");
+          const isDir = String(x.layer || "").startsWith("ai_director:");
+          const layerCls = isLlm ? "llm" : (isDir ? "ai_director" : esc(x.layer));
+          const toneKey = x.action === "ignore" ? "ignore" : (x.tone || "");
+          const toneBadge = toneKey && toneLabels[toneKey] ? ` <span class="badge tone-${esc(toneKey)}">${toneLabels[toneKey]}</span>` : "";
+          const skuBadge = x.sku ? ` <span class="badge">${esc(x.sku)}</span>` : "";
+          const vipBadge = x.vip ? ` <span class="badge vip">VIP</span>` : "";
+          const guardBadge = x.price_guarded ? ` <span class="badge guard">Khóa giá</span>` : "";
+          const compBadge = (x.compliance_hits && x.compliance_hits.length) ? ` <span class="badge comp">Lọc ${x.compliance_hits.length} từ</span>` : "";
+          const reasonTag = (x.layer === "fallback" && x.matched_id) ? ` <span style="color:var(--muted);font-size:10.5px">(${esc(String(x.matched_id).split(":").pop())})</span>` : "";
+          return `<tr>
+            <td class="mono" style="white-space:nowrap;color:var(--muted)">${esc(x.time)}</td>
+            <td style="white-space:nowrap">${esc(x.user)}${vipBadge}</td>
+            <td><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px"><span class="badge ${layerCls}">${esc(x.layer)}</span>${toneBadge}${skuBadge}${guardBadge}${compBadge}${reasonTag}</div><span class="mono" style="color:var(--subtle);font-size:11px">${esc(x.latency_ms)} ms</span></td>
+            <td><div style="color:var(--muted);font-size:11.5px;margin-bottom:2px">Hỏi: ${esc(x.question)}</div><div><b>MC:</b> ${esc(x.answer)}</div></td>
+          </tr>`;
+        }).join("") : '<tr><td colspan="4" style="color:var(--muted)">Chưa có lượt trả lời nào.</td></tr>';
+
+        const ub = document.getElementById("un-body");
+        ub.innerHTML = cachedUnanswered.length ? cachedUnanswered.map((x, idx) => `
+          <tr>
+            <td class="mono" style="color:var(--muted);white-space:nowrap">${esc(x.timestamp)}</td>
+            <td>${esc(x.user)}</td>
+            <td>${esc(x.question)}</td>
+            <td><button class="btn sky sm" onclick="openTeach(${idx})">Dạy MC</button></td>
+          </tr>`).join("") : '<tr><td colspan="4" style="color:var(--muted)">Chưa có câu hỏi lạ nào.</td></tr>';
+      } catch (e) {}
+    }
+
+    // Live Actions
+    async function sendComment() {
+      const user = document.getElementById("user").value.trim() || "Khách test";
+      const text = document.getElementById("comment").value.trim();
+      if (!text) { toast("Hãy nhập nội dung câu hỏi.", "warn"); return; }
+      const res = await fetch("/api/comment", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ user, text }) });
+      const data = await res.json();
+      if (data.accepted) {
+        document.getElementById("comment").value = "";
+        toast("Đã gửi cho MC xử lý!");
+      } else {
+        toast("Bình luận bị lọc: " + data.reason, "warn");
+      }
+      refreshLogs();
+    }
+    function quickSend(txt) {
+      document.getElementById("comment").value = txt;
+      sendComment();
+    }
+    async function speakNow() {
+      const text = document.getElementById("manual-text").value.trim();
+      const interrupt = document.getElementById("manual-interrupt").checked;
+      if (!text) { toast("Nhập câu muốn MC đọc trước.", "warn"); return; }
+      const res = await fetch("/api/speak", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ text, interrupt }) });
+      if (!res.ok) { toast("Lỗi đẩy câu nói", "err"); return; }
+      document.getElementById("manual-text").value = "";
+      toast("Đã gửi MC đọc trực tiếp!");
+      refreshLogs();
+    }
+    async function interruptMC() {
+      await fetch("/api/interrupt", { method: "POST" });
+      toast("Đã ngắt lời MC.");
+    }
+    async function toggleIdleFromSwitch(enabled) {
+      await fetch("/api/idle", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ enabled }) });
+      toast(enabled ? "Đã bật kịch bản nền tự nói!" : "Đã tắt kịch bản nền.");
+      refreshStatus();
+    }
+    async function quickToggleDirector(enabled) {
+      document.getElementById("dir-enabled").checked = enabled;
+      await saveDirector(false);
+    }
+    async function toggleSongGift(enabled) {
+      const rSongSw = document.getElementById("rack-song-sw"); if (rSongSw) rSongSw.checked = enabled;
+      const rSongTxt = document.getElementById("rack-song-txt"); if (rSongTxt) rSongTxt.textContent = enabled ? "Đang bật" : "Đang tắt";
+      const dirSongEl = document.getElementById("dir-song-sw");
+      if (dirSongEl) dirSongEl.checked = enabled;
+      await saveDirector(false);
+      toast(enabled ? "Đã bật tự động tặng nhạc ủ ê." : "Đã tắt tặng nhạc — MC chỉ tư vấn sách & trò chuyện.");
+    }
+    async function reloadData() {
+      const res = await fetch("/api/reload", { method: "POST" });
+      const data = await res.json();
+      toast(`Đã nạp lại: ${data.counts.catalog} SP · ${data.counts.faq} FAQ`);
+      refreshStatus();
+    }
+    async function shutdownAll() {
+      if (!confirm("Tắt toàn bộ hệ thống (MediaMTX, VieNeu-TTS, LiveTalking, Brain)?")) return;
+      const res = await fetch("/api/shutdown", { method: "POST" });
+      toast(res.ok ? "Đang tắt toàn bộ hệ thống..." : "Lỗi tắt hệ thống", res.ok ? "ok" : "err");
+    }
+
+    // Director & Songs
+    async function saveDirector(regenerate_now) {
+      const auto_director_enabled = document.getElementById("dir-enabled").checked;
+      const song_gift_enabled = document.getElementById("dir-song-sw") ? document.getElementById("dir-song-sw").checked : false;
+      const idle_pause_sec = Number(document.getElementById("dir-pause").value || 4);
+      const director_hint = document.getElementById("dir-hint").value.trim();
+      const res = await fetch("/api/director", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ auto_director_enabled, song_gift_enabled, idle_pause_sec, director_hint, regenerate_now }),
+      });
+      if (!res.ok) { toast("Lỗi lưu cài đặt đạo diễn.", "err"); return; }
+      window._directorSynced = true;
+      toast(regenerate_now ? "Đang viết cụm kịch bản mới theo gợi ý!" : "Đã lưu cấu hình Đạo diễn AI.");
+      refreshStatus();
+    }
+
+    async function loadSongs() {
+      try {
+        const res = await fetch("/api/songs");
+        const data = await res.json();
+        const songs = data.songs || [];
+        const sel = document.getElementById("song-select");
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">Tự động xoay vòng (nhạc thật / vè ủ ê)</option>` +
+          songs.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+        if (songs.includes(prev)) sel.value = prev;
+        document.getElementById("song-info").textContent = songs.length
+          ? `Đang có ${songs.length} file nhạc trong assets/songs/ (kèm ${data.poem_count || 5} bài vè dự phòng).`
+          : `Chưa có file nhạc — MC sẽ tự đọc ${data.poem_count || 5} bài vè ủ ê có sẵn.`;
+      } catch (e) {}
+    }
+    async function singNow() {
+      const song_name = document.getElementById("song-select").value || "";
+      const res = await fetch("/api/sing", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ song_name, interrupt: false }) });
+      const data = await res.json();
+      toast(data.mode === "song_audio" ? `Đang phát & nhép môi: ${data.song}` : "MC đang ngâm bài vè ủ ê tặng khán giả!");
+      refreshLogs();
+    }
+    async function uploadSong() {
+      const input = document.getElementById("song-upload-file");
+      if (!input.files || !input.files.length) { toast("Chọn file nhạc trước.", "warn"); return; }
+      const fd = new FormData();
+      fd.append("file", input.files[0]);
+      const res = await fetch("/api/songs/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi tải nhạc: " + (data.detail || ""), "err"); return; }
+      input.value = "";
+      toast(`Đã thêm nhạc: ${data.filename}`);
+      loadSongs();
+    }
+    async function deleteSelectedSong() {
+      const name = document.getElementById("song-select").value;
+      if (!name) { toast("Chọn 1 bài hát cụ thể để xóa.", "warn"); return; }
+      if (!confirm(`Xóa file nhạc "${name}"?`)) return;
+      const res = await fetch("/api/songs/" + encodeURIComponent(name), { method: "DELETE" });
+      toast(res.ok ? `Đã xóa ${name}` : "Không xóa được file nhạc", res.ok ? "ok" : "err");
+      loadSongs();
+    }
+
+    // Voices & ElevenLabs
+    function renderElPresets(presets) {
+      elPresets = presets || [];
+      const box = document.getElementById("el-preset-list");
+      box.innerHTML = elPresets.map((p, idx) => `
+        <div class="preset-item">
+          <div>
+            <div class="pname">${esc(p.name)}</div>
+            <div class="pmeta">${esc(p.note || "")} · <span class="mono">${esc(p.voice_id)}</span></div>
+          </div>
+          <button type="button" class="btn sm lavender" onclick="applyElPreset(${idx})">Chọn</button>
+        </div>`).join("");
+    }
+    function applyElPreset(idx) {
+      const p = elPresets[idx];
+      if (!p) return;
+      document.getElementById("el-voice-id").value = p.voice_id;
+      currentElData.voice_name = p.name;
+      toast(`Đã chọn mẫu giọng: ${p.name}`);
+    }
+    function markClearElKey() {
+      clearElKey = true;
+      document.getElementById("el-api-key").value = "";
+      document.getElementById("el-key-hint").textContent = "Sẽ xóa API Key ElevenLabs khi bấm Lưu.";
+    }
+    async function loadVoices() {
+      try {
+        const res = await fetch("/api/voices");
+        if (!res.ok) return;
+        const data = await res.json();
+        const engine = data.engine || "vieneu";
+        const activeSrc = data.active_source || "";
+        document.getElementById("voice-engine-pill").textContent = `Đang dùng: ${activeSrc}`;
+        document.getElementById("top-voice-badge").textContent = `Giọng: ${activeSrc}`;
+        document.getElementById("side-voice-tag").textContent = engine === "elevenlabs" ? "EL" : "VN";
+
+        const el = data.elevenlabs || {};
+        currentElData = el;
+        clearElKey = false;
+        renderElPresets(el.recommended_presets || []);
+        document.getElementById("el-enable-sw").checked = engine === "elevenlabs";
+        document.getElementById("el-key-hint").textContent = el.has_key
+          ? `Đã lưu key: ${el.api_key_masked} (để trống nếu giữ nguyên).` : "Chưa lưu API Key ElevenLabs.";
+        document.getElementById("el-clear-key-btn").classList.toggle("hidden", !el.has_key);
+        if (!window._elSynced) {
+          document.getElementById("el-voice-id").value = el.voice_id || "A5w1fw5x0uXded1LDvZp";
+          document.getElementById("el-model-id").value = el.model_id || "eleven_flash_v2_5";
+          document.getElementById("el-stab").value = el.stability ?? 0.5;
+          document.getElementById("el-stab-val").textContent = Number(el.stability ?? 0.5).toFixed(2);
+          document.getElementById("el-sim").value = el.similarity_boost ?? 0.78;
+          document.getElementById("el-sim-val").textContent = Number(el.similarity_boost ?? 0.78).toFixed(2);
+          document.getElementById("el-style").value = el.style ?? 0.15;
+          document.getElementById("el-style-val").textContent = Number(el.style ?? 0.15).toFixed(2);
+          document.getElementById("el-speed").value = el.speed ?? 1.0;
+          document.getElementById("el-speed-val").textContent = Number(el.speed ?? 1.0).toFixed(2) + "x";
+          document.getElementById("el-boost").checked = el.use_speaker_boost !== false;
+          window._elSynced = true;
+        }
+
+        const presets = data.presets || [];
+        const custom = data.custom_files || [];
+        document.getElementById("voice-active-info").innerHTML = `VieNeu local hiện có <b>${presets.length} giọng sẵn</b> + <b>${custom.length} giọng clone</b>.`;
+        const sel = document.getElementById("voice-select");
+        const prev = sel.value;
+        let html = `<optgroup label="25 giọng tiếng Việt có sẵn">` + presets.map(item =>
+          `<option value="preset::${esc(item[1] || item[0])}">${esc(item[0] || item[1])}</option>`
+        ).join("") + `</optgroup>`;
+        if (custom.length) {
+          html += `<optgroup label="Giọng đã tải lên (Clone)">` + custom.map(fn =>
+            `<option value="custom::${esc(fn)}">Clone: ${esc(fn)}</option>`
+          ).join("") + `</optgroup>`;
+        }
+        sel.innerHTML = html;
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+        else if (activeSrc.startsWith("custom:")) sel.value = "custom::" + activeSrc.slice(7);
+        else if (data.active_voice) sel.value = "preset::" + data.active_voice;
+      } catch (e) {}
+    }
+
+    async function fetchElVoices() {
+      const api_key = document.getElementById("el-api-key").value.trim();
+      toast("Đang tải giọng từ tài khoản ElevenLabs...");
+      const res = await fetch("/api/voices/elevenlabs/list", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ api_key }) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi tải giọng ElevenLabs: " + (data.detail || ""), "err"); return; }
+      const list = data.voices || [];
+      const sel = document.getElementById("el-account-select");
+      sel.innerHTML = `<option value="">-- Chọn từ ${list.length} giọng --</option>` + list.map(v =>
+        `<option value="${esc(v.voice_id)}" data-name="${esc(v.name)}">${esc(v.name)} (${esc(v.language || v.accent || v.gender || "")})</option>`
+      ).join("");
+      sel.classList.remove("hidden");
+      toast(`Đã tải ${list.length} giọng từ tài khoản!`);
+    }
+    function pickElAccountVoice() {
+      const sel = document.getElementById("el-account-select");
+      if (!sel.value) return;
+      document.getElementById("el-voice-id").value = sel.value;
+      const opt = sel.options[sel.selectedIndex];
+      currentElData.voice_name = opt.getAttribute("data-name") || sel.value;
+      toast(`Đã chọn: ${currentElData.voice_name}`);
+    }
+    async function saveElevenLabs() {
+      const engine = document.getElementById("el-enable-sw").checked ? "elevenlabs" : "vieneu";
+      const payload = {
+        engine,
+        api_key: document.getElementById("el-api-key").value.trim(),
+        clear_api_key: clearElKey,
+        voice_id: document.getElementById("el-voice-id").value.trim(),
+        voice_name: currentElData.voice_name || document.getElementById("el-voice-id").value.trim(),
+        model_id: document.getElementById("el-model-id").value,
+        stability: Number(document.getElementById("el-stab").value),
+        similarity_boost: Number(document.getElementById("el-sim").value),
+        style: Number(document.getElementById("el-style").value),
+        speed: Number(document.getElementById("el-speed").value),
+        use_speaker_boost: document.getElementById("el-boost").checked,
+      };
+      const res = await fetch("/api/voices/elevenlabs", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi lưu ElevenLabs: " + (data.detail || ""), "err"); return; }
+      document.getElementById("el-api-key").value = "";
+      window._elSynced = false;
+      toast(`Đã áp dụng giọng: ${data.active_source}`);
+      loadVoices();
+    }
+    async function previewElevenLabs() {
+      const payload = {
+        mode: "elevenlabs",
+        voice: document.getElementById("el-voice-id").value.trim(),
+        api_key: document.getElementById("el-api-key").value.trim(),
+        model_id: document.getElementById("el-model-id").value,
+        stability: Number(document.getElementById("el-stab").value),
+        similarity_boost: Number(document.getElementById("el-sim").value),
+        style: Number(document.getElementById("el-style").value),
+        speed: Number(document.getElementById("el-speed").value),
+        tone: document.getElementById("voice-preview-tone")?.value || "shopee_mc",
+        text: document.getElementById("voice-preview-text").value.trim(),
+      };
+      toast("Đang tạo bản nghe thử ElevenLabs...");
+      const res = await fetch("/api/voices/preview", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi nghe thử ElevenLabs: " + await res.text(), "err"); return; }
+      const blob = await res.blob();
+      const player = document.getElementById("el-player");
+      if (window._lastElUrl) URL.revokeObjectURL(window._lastElUrl);
+      window._lastElUrl = URL.createObjectURL(blob);
+      player.src = window._lastElUrl;
+      player.play().catch(() => {});
+      toast("Đang phát thử giọng ElevenLabs!");
+    }
+    function _parseVoiceChoice() {
+      const raw = document.getElementById("voice-select").value || "";
+      const idx = raw.indexOf("::");
+      return idx < 0 ? { mode: "preset", voice: raw } : { mode: raw.slice(0, idx), voice: raw.slice(idx + 2) };
+    }
+    async function previewVoice() {
+      const { mode, voice } = _parseVoiceChoice();
+      const text = document.getElementById("voice-preview-text").value.trim();
+      const tone = document.getElementById("voice-preview-tone")?.value || "shopee_mc";
+      toast(`Đang tạo bản nghe thử "${voice}" (${tone})...`);
+      const res = await fetch("/api/voices/preview", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ mode, voice, text, tone }) });
+      if (!res.ok) { toast("Lỗi nghe thử: " + await res.text(), "err"); return; }
+      const blob = await res.blob();
+      const player = document.getElementById("voice-player");
+      if (window._lastVoiceUrl) URL.revokeObjectURL(window._lastVoiceUrl);
+      window._lastVoiceUrl = URL.createObjectURL(blob);
+      player.src = window._lastVoiceUrl;
+      player.play().catch(() => {});
+    }
+    async function selectVoice() {
+      const { mode, voice } = _parseVoiceChoice();
+      const res = await fetch("/api/voices/select", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ mode, voice }) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi đổi giọng", "err"); return; }
+      toast(`Đã chuyển sang VieNeu local: ${data.active_source}`);
+      loadVoices();
+    }
+    async function uploadVoice() {
+      const input = document.getElementById("voice-upload-file");
+      if (!input.files || !input.files.length) { toast("Chọn file giọng sạch trước.", "warn"); return; }
+      const fd = new FormData();
+      fd.append("file", input.files[0]);
+      fd.append("activate", "true");
+      toast("Đang xử lý & nạp giọng Clone...");
+      const res = await fetch("/api/voices/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi tải giọng: " + (data.detail || ""), "err"); return; }
+      input.value = "";
+      toast(`Đã Clone giọng: ${data.filename}`);
+      await loadVoices();
+    }
+
+    // Catalog, FAQ, Teach
+    async function loadCatalog() {
+      const res = await fetch("/api/catalog");
+      cachedCatalog = (await res.json()).items || [];
+      document.getElementById("cat-count").textContent = cachedCatalog.length;
+      const deepCount = cachedCatalog.filter(x => x.has_deep).length;
+      const deepBadge = document.getElementById("cat-deep-badge");
+      if (deepBadge) deepBadge.textContent = `${deepCount}/${cachedCatalog.length} có hồ sơ sâu`;
+      const spStat = document.getElementById("spotlight-deep-stat");
+      if (spStat) spStat.textContent = `${deepCount}/${cachedCatalog.length} có hồ sơ sâu`;
+      const pinSel = document.getElementById("pin-select");
+      if (pinSel) {
+        const prev = currentPinnedSku || pinSel.value;
+        pinSel.innerHTML = `<option value="">-- Không ghim sách --</option>` + cachedCatalog.map(x => {
+          const shortName = String(x.name || "").split(" - ")[0].slice(0, 40);
+          return `<option value="${esc(x.code)}">${esc(x.code)} — ${esc(shortName)}</option>`;
+        }).join("");
+        if (prev && cachedCatalog.some(x => x.code === prev)) pinSel.value = prev;
+      }
+      const spSel = document.getElementById("spotlight-select");
+      if (spSel) {
+        const prevSp = spSel.value || currentPinnedSku;
+        spSel.innerHTML = `<option value="">-- Chọn sách trong kho --</option>` + cachedCatalog.map(x => {
+          const shortName = String(x.name || "").split(" - ")[0].slice(0, 38);
+          const tag = x.has_deep ? " ✓ sâu" : "";
+          return `<option value="${esc(x.code)}">${esc(x.code)} — ${esc(shortName)}${tag}</option>`;
+        }).join("");
+        if (prevSp && cachedCatalog.some(x => x.code === prevSp)) spSel.value = prevSp;
+      }
+      renderCatalogTable();
+    }
+    function renderCatalogTable() {
+      const q = (document.getElementById("cat-search")?.value || "").trim().toLowerCase();
+      const rows = cachedCatalog.filter(x => !q || String(x.code).toLowerCase().includes(q) || String(x.name).toLowerCase().includes(q));
+      const body = document.getElementById("cat-body");
+      body.innerHTML = rows.length ? rows.map(x => {
+        const idx = cachedCatalog.indexOf(x);
+        const isPinned = currentPinnedSku && x.code === currentPinnedSku;
+        const isOos = x.stock_qty === 0 || String(x.stock || "").toLowerCase().includes("hết hàng");
+        const tags = [
+          isOos ? `<span class="badge error">HẾT HÀNG</span>` : "",
+          x.promo_label ? `<span class="badge guard">${esc(x.promo_label)}</span>` : "",
+          (x.models && x.models.length) ? `<span class="badge llm">${x.models.length} phân loại</span>` : "",
+          x.synced_from ? `<span class="badge ai_director">Shopee ✓</span>` : "",
+        ].filter(Boolean).join(" ");
+        const vp = (x.voucher_discount > 0 && x.voucher_price > 0 && x.voucher_price < x.promo_price)
+          ? `<div style="color:var(--mint);font-size:11px">Voucher: ${Number(x.voucher_price).toLocaleString("vi-VN")}đ</div>` : "";
+        return `<tr class="${isPinned ? "pinned-row" : ""}">
+          <td class="mono"><b>${esc(x.code)}</b>${isPinned ? '<div><span class="badge guard">GHIM</span></div>' : ""}</td>
+          <td><b>${esc(x.name)}</b>${tags ? `<div style="margin:3px 0;display:flex;flex-wrap:wrap;gap:4px;">${tags}</div>` : ""}<div style="color:var(--muted);font-size:11.5px">${esc(x.highlight || "")}</div></td>
+          <td class="mono">${Number(x.promo_price || x.price || 0).toLocaleString("vi-VN")}đ${vp}</td>
+          <td><div class="actions"><button class="btn sm ${x.has_cover ? "mint" : ""}" onclick="triggerCoverUpload('${esc(x.code)}')">${x.has_cover ? "Bìa ✓" : "Bìa"}</button><button class="btn sm ${isPinned ? "peach" : ""}" onclick="pinBook('${esc(isPinned ? "" : x.code)}')">${isPinned ? "Bỏ" : "Ghim"}</button><button class="btn sm" onclick="editCatalog(${idx})">Sửa</button><button class="btn sm rose" onclick="removeCatalog(${idx})">Xóa</button></div></td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="4" style="color:var(--muted)">Không tìm thấy sách khớp.</td></tr>';
+    }
+    function editCatalog(idx) {
+      const x = cachedCatalog[idx]; if (!x) return;
+      document.getElementById("cat-code").value = x.code || "";
+      document.getElementById("cat-name").value = x.name || "";
+      document.getElementById("cat-price").value = x.price ?? 0;
+      document.getElementById("cat-promo").value = x.promo_price ?? 0;
+      document.getElementById("cat-unit").value = x.unit || "";
+      document.getElementById("cat-stock").value = x.stock || "còn hàng";
+      document.getElementById("cat-aliases").value = (x.aliases || []).join(", ");
+      document.getElementById("cat-highlight").value = x.highlight || "";
+      document.getElementById("cat-form-title").textContent = "Đang sửa: " + x.code;
+    }
+    function resetCatForm() {
+      ["cat-code","cat-name","cat-unit","cat-aliases","cat-highlight"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("cat-price").value = 0; document.getElementById("cat-promo").value = 0;
+      document.getElementById("cat-stock").value = "còn hàng";
+      document.getElementById("cat-form-title").textContent = "Thêm / sửa sản phẩm";
+    }
+    async function saveCatalog() {
+      const payload = {
+        code: document.getElementById("cat-code").value.trim(),
+        name: document.getElementById("cat-name").value.trim(),
+        price: Number(document.getElementById("cat-price").value || 0),
+        promo_price: Number(document.getElementById("cat-promo").value || 0),
+        unit: document.getElementById("cat-unit").value.trim() || "cuốn",
+        stock: document.getElementById("cat-stock").value.trim() || "còn hàng",
+        aliases: document.getElementById("cat-aliases").value.split(",").map(s => s.trim()).filter(Boolean),
+        highlight: document.getElementById("cat-highlight").value.trim(),
+      };
+      if (!payload.code || !payload.name) { toast("Cần nhập Mã SP và Tên sản phẩm.", "warn"); return; }
+      const res = await fetch("/api/catalog", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi lưu sản phẩm", "err"); return; }
+      toast(`Đã lưu ${payload.code.toUpperCase()}`);
+      resetCatForm(); loadCatalog(); refreshStatus();
+    }
+    async function removeCatalog(idx) {
+      const x = cachedCatalog[idx]; if (!x || !confirm(`Xóa mã "${x.code}"?`)) return;
+      await fetch("/api/catalog/" + encodeURIComponent(x.code), { method: "DELETE" });
+      loadCatalog(); refreshStatus(); toast(`Đã xóa ${x.code}`);
+    }
+    async function importCatalog() {
+      const input = document.getElementById("cat-import-file");
+      if (!input.files || !input.files.length) { toast("Chọn file .csv hoặc .xlsx trước.", "warn"); return; }
+      const fd = new FormData();
+      fd.append("file", input.files[0]);
+      fd.append("replace", document.getElementById("cat-import-replace").checked ? "true" : "false");
+      const res = await fetch("/api/catalog/import", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi nhập file: " + (data.detail || ""), "err"); return; }
+      document.getElementById("cat-import-msg").textContent = `Đã nhập ${data.imported} SP · tổng kho ${data.total} SP.`;
+      toast(`Đã nhập ${data.imported} sản phẩm!`);
+      loadCatalog(); refreshStatus();
+    }
+
+    async function loadFaq() {
+      const res = await fetch("/api/faq");
+      cachedFaq = (await res.json()).items || [];
+      document.getElementById("faq-count").textContent = cachedFaq.length;
+      renderFaqTable();
+    }
+    function renderFaqTable() {
+      const q = (document.getElementById("faq-search")?.value || "").trim().toLowerCase();
+      const rows = cachedFaq.filter(x => {
+        if (!q) return true;
+        const hay = `${x.id || ""} ${x.pillar || ""} ${x.topic || ""} ${(x.keywords || []).join(" ")} ${x.answer || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+      document.getElementById("faq-body").innerHTML = rows.length ? rows.map(x => {
+        const idx = cachedFaq.indexOf(x);
+        const tag = x.topic
+          ? `<div style="margin-bottom:3px;"><span class="badge llm">${esc(x.pillar || "Whitelist")}</span> <b style="font-size:12px;color:var(--text);">${esc(x.topic)}</b></div>`
+          : (x.id ? `<div style="margin-bottom:3px;"><span class="badge">${esc(x.id)}</span></div>` : "");
+        const kwTxt = (x.keywords || []).slice(0, 8).join(", ") + ((x.keywords || []).length > 8 ? ` (+${x.keywords.length - 8})` : "");
+        const ansTxt = String(x.answer || "");
+        const shortAns = ansTxt.length > 260 ? ansTxt.slice(0, 260) + "..." : ansTxt;
+        return `<tr>
+          <td style="min-width:210px;max-width:290px;">${tag}<div class="mono" style="font-size:11px;color:var(--lavender);word-break:break-word;">${esc(kwTxt)}</div></td>
+          <td style="font-size:12.5px;">${esc(shortAns)}</td>
+          <td><div class="actions"><button class="btn sm" onclick="editFaq(${idx})">Sửa</button><button class="btn sm rose" onclick="removeFaq(${idx})">Xóa</button></div></td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="3" style="color:var(--muted)">Không tìm thấy kịch bản FAQ khớp.</td></tr>';
+    }
+    async function syncFaqSheet() {
+      const sheet_url = (document.getElementById("faq-sheet-url")?.value || "").trim();
+      const replace = !!document.getElementById("faq-sheet-replace")?.checked;
+      const btn = document.getElementById("faq-sheet-sync-btn");
+      const msg = document.getElementById("faq-sheet-msg");
+      if (!sheet_url) { toast("Nhập link Google Sheet FAQ trước.", "warn"); return; }
+      btn.disabled = true;
+      msg.textContent = "Đang tải kịch bản từ Google Sheet...";
+      try {
+        const res = await fetch("/api/faq/sync-sheet", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({ sheet_url, replace }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.detail || "Không đồng bộ được FAQ.";
+          toast(data.detail || "Lỗi đồng bộ FAQ", "err");
+          return;
+        }
+        msg.textContent = `Đã đồng bộ ${data.imported} kịch bản · Tổng hiện có: ${data.total} câu FAQ (${data.replaced ? "ghi đè" : "gộp giữ câu cũ"}).`;
+        toast(`Đã nạp ${data.imported} kịch bản (tổng ${data.total} FAQ)!`);
+        loadFaq(); refreshStatus();
+      } catch (e) {
+        msg.textContent = "Lỗi kết nối khi đồng bộ Google Sheet.";
+        toast("Lỗi kết nối Google Sheet", "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    function editFaq(idx) {
+      const x = cachedFaq[idx]; if (!x) return;
+      document.getElementById("faq-id").value = x.id || "";
+      document.getElementById("faq-keywords").value = (x.keywords || []).join(", ");
+      document.getElementById("faq-answer").value = x.answer || "";
+      document.getElementById("faq-form-title").textContent = "Đang sửa FAQ: " + x.id;
+    }
+    function resetFaqForm() {
+      ["faq-id","faq-keywords","faq-answer"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("faq-form-title").textContent = "Thêm câu trả lời FAQ mới";
+    }
+    async function saveFaq() {
+      const id = document.getElementById("faq-id").value.trim() || null;
+      const keywords = document.getElementById("faq-keywords").value.split(",").map(s => s.trim()).filter(Boolean);
+      const answer = document.getElementById("faq-answer").value.trim();
+      if (!keywords.length || !answer) { toast("Nhập đủ từ khóa và câu trả lời.", "warn"); return; }
+      const res = await fetch("/api/faq", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ id, keywords, answer }) });
+      if (!res.ok) { toast("Lỗi lưu FAQ", "err"); return; }
+      resetFaqForm(); loadFaq(); refreshStatus(); toast("Đã lưu FAQ!");
+    }
+    async function removeFaq(idx) {
+      const x = cachedFaq[idx]; if (!x || !confirm(`Xóa FAQ "${x.id}"?`)) return;
+      await fetch("/api/faq/" + encodeURIComponent(x.id), { method: "DELETE" });
+      loadFaq(); refreshStatus(); toast("Đã xóa FAQ.");
+    }
+    function openTeach(idx) {
+      const row = cachedUnanswered[idx]; if (!row) return;
+      teachingQuestion = row.question || "";
+      document.getElementById("teach-q-preview").textContent = `Câu hỏi gốc: "${teachingQuestion}"`;
+      document.getElementById("teach-keywords").value = teachingQuestion.replace(/[?!.,;:()]/g, "").trim();
+      document.getElementById("teach-answer").value = "";
+      document.getElementById("teach-box").classList.remove("hidden");
+    }
+    function cancelTeach() { teachingQuestion = ""; document.getElementById("teach-box").classList.add("hidden"); }
+    async function submitTeach() {
+      const keywords = document.getElementById("teach-keywords").value.split(",").map(s => s.trim()).filter(Boolean);
+      const answer = document.getElementById("teach-answer").value.trim();
+      if (!keywords.length || !answer) { toast("Nhập đủ từ khóa và câu trả lời.", "warn"); return; }
+      const res = await fetch("/api/teach", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ question: teachingQuestion, keywords, answer }) });
+      if (!res.ok) { toast("Lỗi lưu FAQ", "err"); return; }
+      cancelTeach(); refreshLogs(); refreshStatus(); loadFaq(); toast("Đã dạy MC xong!");
+    }
+
+    // LLM Settings
+    function switchAiMode(mode) {
+      const isCustom = mode === "custom";
+      document.getElementById("ai-view-builtin").classList.toggle("hidden", isCustom);
+      document.getElementById("ai-view-custom").classList.toggle("hidden", !isCustom);
+      document.getElementById("ai-mode-builtin-btn").classList.toggle("active", !isCustom);
+      document.getElementById("ai-mode-custom-btn").classList.toggle("active", isCustom);
+    }
+    function populateProviderSelects(customList, primaryVal, fbVal) {
+      const base = [
+        ["none", "Tắt (chạy 0đ bằng Cache/FAQ)"],
+        ["deepseek", "DeepSeek (rẻ nhất, Prefix Cache)"],
+        ["gemini", "Gemini (Flash-Lite — nhanh đều)"],
+        ["openai", "OpenAI (GPT-4o-mini)"],
+      ];
+      ["ai-primary-provider", "ai-fb-provider"].forEach((id, i) => {
+        const sel = document.getElementById(id);
+        let html = base.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
+        if (customList.length) {
+          html += `<optgroup label="API tùy chỉnh">` + customList.map(p =>
+            `<option value="${esc(p.id)}">${esc(p.name || p.id)} (${esc(p.protocol)})</option>`
+          ).join("") + `</optgroup>`;
+        }
+        sel.innerHTML = html;
+        sel.value = i === 0 ? (primaryVal || "none") : (fbVal || "none");
+      });
+    }
+    function renderCpModels() {
+      const box = document.getElementById("cp-models-box");
+      box.innerHTML = cpModels.length
+        ? `<div class="chip-wrap">` + cpModels.map((m, i) => `<span class="chip">${esc(m)} <button type="button" onclick="cpModels.splice(${i},1);renderCpModels()">×</button></span>`).join("") + `</div>`
+        : `<div class="hint" style="margin:0;">Chưa thêm model nào.</div>`;
+    }
+    function addManualModel() {
+      const val = document.getElementById("cp-model-add").value.trim();
+      if (val && !cpModels.includes(val)) { cpModels.push(val); renderCpModels(); }
+      document.getElementById("cp-model-add").value = "";
+    }
+    function pickRemoteModel() {
+      const sel = document.getElementById("cp-remote-select");
+      if (sel.value && !cpModels.includes(sel.value)) { cpModels.push(sel.value); renderCpModels(); }
+    }
+    function renderCustomProvidersList() {
+      const tb = document.getElementById("cp-list-body");
+      tb.innerHTML = cachedCustomProviders.length ? cachedCustomProviders.map((p, idx) => `
+        <tr>
+          <td><b>${esc(p.id)}</b><div class="hint" style="margin:0">${esc(p.name || "")} · ${esc(p.api_key_masked || "chưa key")}</div></td>
+          <td class="mono" style="font-size:11px">${esc(p.protocol)}</td>
+          <td><div class="actions"><button class="btn sm" onclick="editCustomProvider(${idx})">Sửa</button><button class="btn sm rose" onclick="deleteCustomProvider(${idx})">Xóa</button></div></td>
+        </tr>`).join("") : '<tr><td colspan="3" style="color:var(--muted)">Chưa có API tùy chỉnh.</td></tr>';
+    }
+    function editCustomProvider(idx) {
+      const p = cachedCustomProviders[idx]; if (!p) return;
+      document.getElementById("cp-id").value = p.id || "";
+      document.getElementById("cp-name").value = p.name || "";
+      document.getElementById("cp-base-url").value = p.base_url || "";
+      document.getElementById("cp-protocol").value = p.protocol || "openai_chat";
+      document.getElementById("cp-key").value = "";
+      document.getElementById("cp-key-hint").textContent = p.has_key ? `Đã lưu: ${p.api_key_masked}` : "Chưa lưu key.";
+      cpModels = [...(p.models || [])]; renderCpModels();
+    }
+    function resetCustomForm() {
+      ["cp-id","cp-name","cp-base-url","cp-key","cp-model-add"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("cp-protocol").value = "openai_chat";
+      document.getElementById("cp-key-hint").textContent = "Chưa lưu key.";
+      cpModels = []; renderCpModels();
+    }
+    async function fetchCustomModels() {
+      const res = await fetch("/api/custom-providers/fetch-models", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          provider_id: document.getElementById("cp-id").value.trim(),
+          base_url: document.getElementById("cp-base-url").value.trim(),
+          protocol: document.getElementById("cp-protocol").value,
+          api_key: document.getElementById("cp-key").value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) { toast("Lỗi tải model: " + (data.error || ""), "err"); return; }
+      const sel = document.getElementById("cp-remote-select");
+      sel.innerHTML = `<option value="">-- Chọn model (${(data.models||[]).length}) --</option>` + (data.models || []).map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+      document.getElementById("cp-remote-picker").classList.remove("hidden");
+      toast(`Đã tải ${(data.models || []).length} model!`);
+    }
+    async function saveCustomProvider(setPrimary) {
+      const payload = {
+        id: document.getElementById("cp-id").value.trim().toLowerCase(),
+        name: document.getElementById("cp-name").value.trim(),
+        base_url: document.getElementById("cp-base-url").value.trim(),
+        protocol: document.getElementById("cp-protocol").value,
+        api_key: document.getElementById("cp-key").value.trim(),
+        models: cpModels,
+      };
+      const res = await fetch("/api/custom-providers", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi lưu: " + (data.detail || ""), "err"); return; }
+      if (setPrimary) {
+        await fetch("/api/llm-config", {
+          method: "POST", headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({ llm_provider: payload.id, llm_model: cpModels[0] || "", llm_primary_timeout: Number(document.getElementById("ai-primary-timeout").value || 10), fallback_provider: document.getElementById("ai-fb-provider").value || "none" }),
+        });
+      }
+      toast("Đã lưu API tùy chỉnh" + (setPrimary ? " & đặt làm AI chính!" : "!"));
+      loadLlmConfig(); refreshStatus();
+    }
+    async function deleteCustomProvider(idx) {
+      const p = cachedCustomProviders[idx]; if (!p || !confirm(`Xóa "${p.id}"?`)) return;
+      await fetch("/api/custom-providers/" + encodeURIComponent(p.id), { method: "DELETE" });
+      loadLlmConfig(); refreshStatus(); toast(`Đã xóa ${p.id}`);
+    }
+    async function testCustomProvider() {
+      const box = document.getElementById("cp-test-box");
+      box.className = "test-box ok"; box.textContent = "Đang kiểm tra...";
+      const res = await fetch("/api/llm-config/test", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          target: "custom",
+          provider: document.getElementById("cp-id").value.trim(),
+          base_url: document.getElementById("cp-base-url").value.trim(),
+          protocol: document.getElementById("cp-protocol").value,
+          api_key: document.getElementById("cp-key").value.trim(),
+          model: cpModels[0] || "",
+        }),
+      });
+      const data = await res.json();
+      box.className = "test-box " + (data.ok ? "ok" : "bad");
+      box.textContent = data.ok ? `OK (${data.latency_ms} ms) → "${(data.parsed && data.parsed.speech) || "ok"}"` : `Lỗi: ${data.error}`;
+    }
+    function markClearKey(target) {
+      if (target === "primary") { clearPrimaryKey = true; document.getElementById("ai-primary-key").value = ""; document.getElementById("ai-primary-hint").textContent = "Sẽ xóa key khi lưu."; }
+      else { clearFallbackKey = true; document.getElementById("ai-fb-key").value = ""; document.getElementById("ai-fb-hint").textContent = "Sẽ xóa key dự phòng khi lưu."; }
+    }
+    async function loadLlmConfig() {
+      clearPrimaryKey = false; clearFallbackKey = false;
+      const res = await fetch("/api/llm-config");
+      const c = await res.json();
+      cachedCustomProviders = c.custom_providers || [];
+      populateProviderSelects(cachedCustomProviders, c.llm_provider, c.fallback_provider);
+      renderCustomProvidersList();
+      document.getElementById("ai-primary-model").value = c.llm_model || "";
+      document.getElementById("ai-primary-timeout").value = c.llm_primary_timeout ?? 10;
+      document.getElementById("ai-primary-key").value = "";
+      document.getElementById("ai-primary-hint").textContent = c.has_primary_key ? `Đã lưu key: ${c.primary_key_masked}` : "Chưa lưu key.";
+      document.getElementById("ai-primary-clear-btn").classList.toggle("hidden", !c.has_primary_key);
+      document.getElementById("ai-fb-model").value = c.fallback_model || "";
+      document.getElementById("ai-fb-key").value = "";
+      document.getElementById("ai-fb-hint").textContent = c.has_fallback_key ? `Đã lưu key: ${c.fallback_key_masked}` : "Chưa lưu key.";
+      document.getElementById("ai-fb-clear-btn").classList.toggle("hidden", !c.has_fallback_key);
+    }
+    async function saveLlmConfig() {
+      const payload = {
+        llm_provider: document.getElementById("ai-primary-provider").value,
+        llm_api_key: document.getElementById("ai-primary-key").value.trim(),
+        clear_primary_key: clearPrimaryKey,
+        llm_model: document.getElementById("ai-primary-model").value.trim(),
+        llm_primary_timeout: Number(document.getElementById("ai-primary-timeout").value || 10),
+        fallback_provider: document.getElementById("ai-fb-provider").value,
+        fallback_api_key: document.getElementById("ai-fb-key").value.trim(),
+        clear_fallback_key: clearFallbackKey,
+        fallback_model: document.getElementById("ai-fb-model").value.trim(),
+      };
+      const res = await fetch("/api/llm-config", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi lưu cấu hình AI", "err"); return; }
+      toast("Đã lưu & áp dụng cấu hình AI!");
+      loadLlmConfig(); refreshStatus();
+    }
+    async function testLlm(target) {
+      const isFb = target === "fallback";
+      const box = document.getElementById(isFb ? "ai-fb-test" : "ai-primary-test");
+      box.className = "test-box ok"; box.textContent = "Đang gọi thử API...";
+      const res = await fetch("/api/llm-config/test", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          target,
+          provider: document.getElementById(isFb ? "ai-fb-provider" : "ai-primary-provider").value,
+          api_key: document.getElementById(isFb ? "ai-fb-key" : "ai-primary-key").value.trim(),
+          model: document.getElementById(isFb ? "ai-fb-model" : "ai-primary-model").value.trim(),
+        }),
+      });
+      const data = await res.json();
+      box.className = "test-box " + (data.ok ? "ok" : "bad");
+      box.textContent = data.ok ? `OK (${data.provider} · ${data.latency_ms} ms) → "${(data.parsed && data.parsed.speech) || "ok"}"` : `Lỗi: ${data.error}`;
+    }
+
+    // Pin SKU, OBS Overlay, Compliance, Google Sheet Sync & Analytics
+    async function pinBook(sku) {
+      const res = await fetch("/api/pin", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ sku }) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi ghim sách: " + (data.detail || ""), "err"); return; }
+      currentPinnedSku = data.pinned_sku || "";
+      const sel = document.getElementById("pin-select");
+      if (sel) sel.value = currentPinnedSku;
+      toast(currentPinnedSku ? `Đã ghim Flash Sale: ${currentPinnedSku}` : "Đã bỏ ghim sách.");
+      renderCatalogTable();
+      refreshStatus();
+    }
+    function pinSelectedBook() {
+      const sku = document.getElementById("pin-select").value || "";
+      pinBook(sku);
+    }
+    function unpinBook() { pinBook(""); }
+
+    async function copyOverlayUrl() {
+      const url = document.getElementById("obs-url-input").value;
+      try { await navigator.clipboard.writeText(url); toast("Đã copy link OBS Overlay!"); }
+      catch (e) { toast("Hãy copy thủ công link: " + url, "warn"); }
+    }
+    async function saveOverlayConfig() {
+      const payload = {
+        show_card: document.getElementById("ov-card").checked,
+        show_subtitle: document.getElementById("ov-sub").checked,
+        show_ticker: document.getElementById("ov-ticker").checked,
+        ticker_text: document.getElementById("ov-ticker-text").value.trim(),
+      };
+      const res = await fetch("/api/overlay-config", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi lưu cài đặt Overlay", "err"); return; }
+      toast("Đã cập nhật OBS Overlay!");
+    }
+
+    async function syncGoogleSheet() {
+      const url = document.getElementById("sheet-url-input").value.trim();
+      const replace = document.getElementById("sheet-replace").checked;
+      const btn = document.getElementById("sheet-sync-btn");
+      btn.disabled = true;
+      toast("Đang tải dữ liệu mới từ Google Sheet...");
+      try {
+        const res = await fetch("/api/catalog/sync-sheet", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ sheet_url: url, replace }) });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById("sheet-sync-msg").textContent = "Lỗi: " + (data.detail || "Không tải được Sheet");
+          toast("Lỗi đồng bộ: " + (data.detail || ""), "err");
+          return;
+        }
+        document.getElementById("sheet-sync-msg").textContent = `Đồng bộ xong: ${data.imported} đầu sách (tổng ${data.total} SP).`;
+        toast(`Đã đồng bộ ${data.imported} đầu sách từ Google Sheet!`);
+        loadCatalog();
+        refreshStatus();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function selectCompliancePlatform(plat) {
+      compPlatform = plat === "tiktok" ? "tiktok" : "shopee";
+      document.getElementById("comp-plat-shopee").classList.toggle("active", compPlatform === "shopee");
+      document.getElementById("comp-plat-tiktok").classList.toggle("active", compPlatform === "tiktok");
+    }
+    function renderCustomComplianceRules() {
+      const box = document.getElementById("comp-custom-list");
+      box.innerHTML = compCustomRules.length ? compCustomRules.map((r, i) => `
+        <div class="comp-rule-row">
+          <span><b>${esc(r.pattern)}</b> → ${esc(r.replacement)}</span>
+          <button type="button" class="btn sm rose" onclick="compCustomRules.splice(${i},1);renderCustomComplianceRules()">Xóa</button>
+        </div>`).join("") : `<div class="hint" style="margin:0;">Chưa thêm quy tắc riêng (vẫn đang dùng bộ mặc định).</div>`;
+    }
+    function addCustomComplianceRule() {
+      const pat = document.getElementById("comp-new-pat").value.trim();
+      const rep = document.getElementById("comp-new-rep").value.trim() || "nhắn tin trong giỏ hàng";
+      if (!pat) { toast("Nhập từ cần chặn trước.", "warn"); return; }
+      compCustomRules.push({ pattern: pat, replacement: rep });
+      document.getElementById("comp-new-pat").value = "";
+      document.getElementById("comp-new-rep").value = "";
+      renderCustomComplianceRules();
+    }
+    async function loadCompliance() {
+      try {
+        const res = await fetch("/api/compliance");
+        const data = await res.json();
+        document.getElementById("comp-enabled").checked = data.enabled !== false;
+        selectCompliancePlatform(data.platform || "shopee");
+        compCustomRules = Array.isArray(data.custom_rules) ? data.custom_rules : [];
+        renderCustomComplianceRules();
+        document.getElementById("comp-summary").textContent =
+          `Đang bật sẵn ${data.builtin_platform_count || 0} từ cấm sàn ${data.platform === "tiktok" ? "TikTok" : "Shopee"} + ${data.builtin_common_count || 0} từ cấm chung (Zalo, FB, chuyển khoản ngoài, cam kết 100%...).`;
+      } catch (e) {}
+    }
+    async function saveCompliance() {
+      const payload = {
+        enabled: document.getElementById("comp-enabled").checked,
+        platform: compPlatform,
+        custom_rules: compCustomRules,
+      };
+      const res = await fetch("/api/compliance", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi lưu bộ lọc từ cấm", "err"); return; }
+      toast(`Đã lưu lá chắn từ cấm (${compPlatform === "tiktok" ? "TikTok" : "Shopee"})!`);
+      loadCompliance();
+      refreshStatus();
+    }
+    async function testCompliance() {
+      const text = document.getElementById("comp-test-input").value.trim();
+      const out = document.getElementById("comp-test-out");
+      if (!text) { toast("Nhập câu muốn kiểm tra.", "warn"); return; }
+      const res = await fetch("/api/compliance/test", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ text }) });
+      const data = await res.json();
+      if (data.hits && data.hits.length) {
+        out.className = "test-box ok";
+        out.textContent = `Đã chặn (${data.hits.join(", ")}) → "${data.cleaned}"`;
+      } else {
+        out.className = "test-box ok";
+        out.textContent = `An toàn, không dính từ cấm! → "${data.cleaned}"`;
+      }
+    }
+
+    async function refreshAnalytics() {
+      try {
+        const res = await fetch("/api/analytics");
+        const a = await res.json();
+        document.getElementById("an-vip").textContent = a.vip_comments ?? 0;
+        document.getElementById("an-lat").textContent = `${a.avg_latency_ms ?? 0} ms`;
+        document.getElementById("an-llm-rate").textContent = `${a.llm_rate_pct ?? 0}%`;
+        document.getElementById("an-comp").textContent = a.compliance_filtered ?? 0;
+        const tb = document.getElementById("an-top-body");
+        const tops = a.top_skus || [];
+        tb.innerHTML = tops.length ? tops.map(t => `
+          <tr>
+            <td class="mono"><b>${esc(t.code)}</b></td>
+            <td>${esc(String(t.name || "").split(" - ")[0])}</td>
+            <td class="mono"><b>${t.count}</b></td>
+            <td class="mono">${Number(t.voucher_price || t.promo_price || 0).toLocaleString("vi-VN")}đ</td>
+          </tr>`).join("") : '<tr><td colspan="4" style="color:var(--muted)">Chưa có thống kê sách trong ngày.</td></tr>';
+      } catch (e) {}
+    }
+
+    // Flash Sale, Speech Tuning, Covers, Live Readers, Avatars, Watchdog, Budget, Backup
+    async function startFlashSale(sec) {
+      const res = await fetch("/api/flash-sale", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ active: true, duration_sec: sec, label: "FLASH SALE", sku: currentPinnedSku }) });
+      if (!res.ok) { toast("Lỗi bật đếm ngược Flash Sale", "err"); return; }
+      toast(`Đã bật đếm ngược Flash Sale ${Math.round(sec / 60)} phút!`);
+      refreshStatus();
+    }
+    async function stopFlashSale() {
+      await fetch("/api/flash-sale", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ active: false }) });
+      toast("Đã tắt đếm ngược Flash Sale.");
+      refreshStatus();
+    }
+    async function saveSpeechTuning() {
+      const payload = {
+        user_memory_enabled: document.getElementById("tune-memory").checked,
+        sentence_chunking_enabled: document.getElementById("tune-chunk").checked,
+      };
+      const res = await fetch("/api/speech-tuning", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (res.ok) toast("Đã cập nhật tối ưu hội thoại!");
+    }
+    function triggerCoverUpload(sku) {
+      pendingCoverSku = sku;
+      const inp = document.getElementById("cover-hidden-input");
+      inp.value = "";
+      inp.click();
+    }
+    async function onCoverFilePicked(inp) {
+      if (!pendingCoverSku || !inp.files || !inp.files.length) return;
+      const fd = new FormData();
+      fd.append("file", inp.files[0]);
+      toast(`Đang tải ảnh bìa cho mã ${pendingCoverSku}...`);
+      const res = await fetch("/api/covers/" + encodeURIComponent(pendingCoverSku), { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi tải bìa: " + (data.detail || ""), "err"); return; }
+      toast(`Đã lưu ảnh bìa ${data.sku}!`);
+      loadCatalog();
+    }
+
+    async function loadLiveReaders() {
+      try {
+        const res = await fetch("/api/live-readers");
+        const data = await res.json();
+        const tt = data.tiktok || {};
+        const badge = document.getElementById("tt-status-badge");
+        if (tt.connected) { badge.className = "badge llm"; badge.textContent = `Đang đọc @${tt.username}`; }
+        else if (tt.running) { badge.className = "badge guard"; badge.textContent = `Đang nối @${tt.username}...`; }
+        else { badge.className = "badge"; badge.textContent = "Chưa kết nối"; }
+        document.getElementById("tt-meta").textContent = tt.last_error
+          ? `Lỗi: ${tt.last_error}`
+          : `Bình luận đã nhận: ${tt.comments_received || 0} · Khách mới: ${tt.joins_received || 0}`;
+        if (data.shopee_extension?.path) {
+          document.getElementById("shopee-ext-path").value = data.shopee_extension.path;
+        }
+      } catch (e) {}
+    }
+    async function connectTikTok() {
+      const username = document.getElementById("tt-username").value.trim();
+      const welcome_enabled = document.getElementById("tt-welcome").checked;
+      if (!username) { toast("Nhập @username kênh TikTok trước.", "warn"); return; }
+      const res = await fetch("/api/tiktok/connect", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ username, welcome_enabled }) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi kết nối TikTok: " + (data.detail || ""), "err"); return; }
+      toast(`Đang kết nối tới TikTok @${username.replace(/^@/, "")}...`);
+      loadLiveReaders();
+    }
+    async function disconnectTikTok() {
+      await fetch("/api/tiktok/disconnect", { method: "POST" });
+      toast("Đã ngắt kết nối TikTok Live.");
+      loadLiveReaders();
+    }
+    async function copyShopeeExtPath() {
+      const p = document.getElementById("shopee-ext-path").value;
+      try { await navigator.clipboard.writeText(p); toast("Đã copy đường dẫn tiện ích Shopee!"); }
+      catch (e) { toast("Copy thủ công: " + p, "warn"); }
+    }
+
+    async function loadShopeeConfig() {
+      try {
+        const res = await fetch("/api/shopee/config");
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById("sp-partner-id").value = d.partner_id || "";
+        document.getElementById("sp-shop-id").value = d.shop_id || "";
+        document.getElementById("sp-session-id").value = d.session_id || "";
+        document.getElementById("sp-interval").value = d.sync_interval_sec || 150;
+        document.getElementById("sp-auto-sync").checked = !!d.auto_sync_enabled;
+        const kh = document.getElementById("sp-key-hint");
+        if (kh) {
+          kh.textContent = d.has_partner_key
+            ? `Đã lưu Partner Key (${d.partner_key_masked}) · Token OAuth: ${d.has_tokens ? "Đã ủy quyền ✓" : "Chưa ủy quyền"}`
+            : "Chưa lưu Partner Key.";
+        }
+        const st = d.sync_status || {};
+        const badge = document.getElementById("sp-bag-badge");
+        const meta = document.getElementById("sp-bag-meta");
+        if (st.last_sync_at > 0) {
+          const dt = new Date(st.last_sync_at * 1000).toLocaleTimeString("vi-VN", { hour12: false });
+          const srcLabel = st.source === "shopee_api" ? "Open API v2" : "Chrome Bridge";
+          if (badge) { badge.className = "badge mint"; badge.textContent = `Đã đồng bộ (${srcLabel})`; }
+          if (meta) {
+            meta.textContent = `Lúc ${dt} · Khớp ${st.matched || 0} sách, thêm mới ${st.added || 0}, hết hàng ${st.out_of_stock || 0}` +
+              (st.pinned_code ? ` · Ghim: ${st.pinned_code}` : "") +
+              (st.vouchers_count ? ` · ${st.vouchers_count} voucher` : "");
+          }
+        } else {
+          if (badge) { badge.className = "badge guard"; badge.textContent = "Chưa đồng bộ"; }
+        }
+        if (st.last_error) {
+          const am = document.getElementById("sp-api-msg");
+          if (am) am.textContent = `Lỗi gần nhất: ${st.last_error}`;
+        }
+      } catch (e) {}
+    }
+
+    async function saveShopeeConfig(clearSecrets) {
+      const payload = {
+        partner_id: document.getElementById("sp-partner-id").value.trim(),
+        partner_key: document.getElementById("sp-partner-key").value.trim(),
+        shop_id: document.getElementById("sp-shop-id").value.trim(),
+        session_id: document.getElementById("sp-session-id").value.trim(),
+        auto_sync_enabled: document.getElementById("sp-auto-sync").checked,
+        sync_interval_sec: Number(document.getElementById("sp-interval").value || 150),
+        clear_secrets: !!clearSecrets,
+      };
+      const res = await fetch("/api/shopee/config", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi lưu cấu hình Shopee API", "err"); return; }
+      document.getElementById("sp-partner-key").value = "";
+      toast("Đã lưu cấu hình Shopee Open Platform!");
+      loadShopeeConfig();
+    }
+
+    async function openShopeeAuthUrl() {
+      await saveShopeeConfig(false);
+      const res = await fetch("/api/shopee/auth-url", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.auth_url) {
+        toast(data.detail || "Cần nhập đủ Partner ID và Partner Key trước.", "warn");
+        return;
+      }
+      window.open(data.auth_url, "_blank");
+      toast("Đã mở trang ủy quyền Shopee — đăng nhập shop để cấp quyền!");
+    }
+
+    async function syncShopeeApiNow() {
+      const btn = document.getElementById("sp-sync-api-btn");
+      const msg = document.getElementById("sp-api-msg");
+      if (btn) btn.disabled = true;
+      if (msg) msg.textContent = "Đang kéo sản phẩm, giá sale & tồn kho từ Shopee API...";
+      try {
+        const res = await fetch("/api/shopee/sync-api", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          if (msg) msg.textContent = data.detail || "Không đồng bộ được Shopee API.";
+          toast(data.detail || "Lỗi đồng bộ Shopee API", "err");
+          return;
+        }
+        if (msg) msg.textContent = `Xong! Khớp ${data.matched} sách, thêm ${data.added}, hết hàng ${data.out_of_stock}, ${data.vouchers_count || 0} voucher.`;
+        toast("Đã đồng bộ xong dữ liệu gian hàng Shopee!");
+        loadShopeeConfig(); loadCatalog(); refreshStatus();
+      } catch (e) {
+        if (msg) msg.textContent = "Lỗi kết nối khi đồng bộ Shopee API.";
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function loadHardwareProfile() {
+      try {
+        const res = await fetch("/api/system/hardware");
+        if (!res.ok) return;
+        const d = await res.json();
+        const s = d.specs || {};
+        const p = d.profile || {};
+        const badge = document.getElementById("hw-tier-badge");
+        const sum = document.getElementById("hw-summary");
+        if (badge) {
+          badge.className = p.can_run_musetalk ? "badge mint" : "badge error";
+          badge.textContent = (p.tier || "--").toUpperCase();
+        }
+        if (sum) {
+          const warnTxt = (p.warnings && p.warnings.length) ? ` · Lưu ý: ${p.warnings[0]}` : "";
+          sum.textContent = `${s.gpu_name || "?"} (${s.vram_mb || 0} MB VRAM) · ${s.ram_gb || 0} GB RAM · ${s.cpu_cores || 0} luồng CPU → Gợi ý: ${p.label} (batch=${p.batch_size}, ${p.fps}fps, ${p.max_clips} clip)${warnTxt}`;
+        }
+      } catch (e) {}
+    }
+
+    async function applyHardwareProfile() {
+      const msg = document.getElementById("hw-apply-msg");
+      if (msg) msg.textContent = "Đang áp dụng cấu hình tối ưu theo phần cứng máy...";
+      const res = await fetch("/api/system/hardware/apply", { method: "POST" });
+      const d = await res.json();
+      if (!res.ok || !d.ok) { toast("Lỗi áp dụng cấu hình máy", "err"); return; }
+      const p = d.profile || {};
+      if (msg) msg.textContent = `Đã lưu chuẩn ${p.label}: batch_size=${p.batch_size}, ${p.fps}fps, bật ${p.max_clips} clip chuyển động. Khởi động lại hệ thống để áp dụng vào MC (:8010).`;
+      toast(`Đã tối ưu theo máy: ${p.max_clips} clip · batch ${p.batch_size}!`);
+      loadHardwareProfile();
+    }
+
+    async function loadMotionPool() {
+      try {
+        const res = await fetch("/api/motion-pool");
+        const data = await res.json();
+        const clips = data.clips || [];
+        const autoOn = data.auto_cycle !== false;
+        const s1 = document.getElementById("mp-auto-sw");
+        const s2 = document.getElementById("mp-ops-auto-sw");
+        if (s1) s1.checked = autoOn;
+        if (s2) s2.checked = autoOn;
+
+        const cur = clips.find(c => c.id === data.current_clip_id) || {};
+        const pill = document.getElementById("mp-live-pill");
+        if (pill) pill.textContent = cur.label || data.current_clip_id || "Đang tự đảo";
+        const meta = document.getElementById("mp-live-meta");
+        if (meta) meta.textContent = `${data.enabled_count || 0}/${data.loaded_count || clips.length} clip · đã đảo ${data.clip_switches || 0} lần`;
+        const sum = document.getElementById("mp-ops-summary");
+        if (sum) sum.textContent = `${data.enabled_count || 0}/${data.loaded_count || clips.length} clip đang xoay vòng · đang chạy: ${cur.label || data.current_clip_id} · đã tự đảo ${data.clip_switches || 0} lần`;
+
+        const grid = document.getElementById("avatar-grid");
+        if (grid) {
+          grid.innerHTML = clips.length ? clips.map(c => `
+            <div class="avatar-card ${c.playing ? "active" : ""}">
+              <img class="avatar-thumb" src="${esc(c.thumb_url)}" alt="${esc(c.id)}" />
+              <div style="font-size:11.5px;font-weight:700;line-height:1.25;">${esc(c.label || c.id)}</div>
+              <div class="hint" style="margin:0;">${c.frames || 0}f · ${c.playing ? "Đang chạy" : "Sẵn sàng"}</div>
+              <label class="check-row" style="margin:0;justify-content:center;font-size:11px;">
+                <input type="checkbox" class="mp-clip-chk" value="${esc(c.id)}" ${c.enabled !== false ? "checked" : ""} />Xoay vòng
+              </label>
+            </div>`).join("") : `<div class="hint" style="margin:0;">Chưa có clip nào trong kho.</div>`;
+        }
+      } catch (e) {}
+    }
+    async function toggleMotionPoolAuto(auto_cycle) {
+      await fetch("/api/motion-pool", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ auto_cycle }) });
+      toast(auto_cycle ? "Đã bật tự động đảo clip chuyển động!" : "Đã tạm dừng tự đảo (giữ clip hiện tại).");
+      loadMotionPool();
+    }
+    async function saveMotionPoolSelection() {
+      const enabled_ids = Array.from(document.querySelectorAll(".mp-clip-chk:checked")).map(el => el.value);
+      if (!enabled_ids.length) { toast("Cần giữ ít nhất 1 clip trong vòng xoay.", "warn"); return; }
+      const res = await fetch("/api/motion-pool", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ enabled_ids }) });
+      if (!res.ok) { toast("Lỗi lưu kho chuyển động", "err"); return; }
+      toast(`Đã cập nhật kho xoay vòng (${enabled_ids.length} clip)!`);
+      loadMotionPool();
+    }
+    async function loadAvatars() { return loadMotionPool(); }
+    async function activateAvatar(aid) {
+      if (!confirm(`Đổi dáng MC sang "${aid}"? Luồng MC (:8010) sẽ tự khởi động lại (~12 giây).`)) return;
+      const res = await fetch("/api/avatars/activate", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ avatar_id: aid }) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi đổi dáng: " + (data.detail || ""), "err"); return; }
+      toast(`Đang khởi động lại MC với dáng "${aid}" (~12s)...`);
+      setTimeout(loadAvatars, 13000);
+    }
+    async function uploadNewAvatar() {
+      const aid = document.getElementById("av-new-id").value.trim().toLowerCase();
+      const inp = document.getElementById("av-new-file");
+      if (!aid || !inp.files || !inp.files.length) { toast("Nhập tên dáng và chọn file video .mp4.", "warn"); return; }
+      const fd = new FormData();
+      fd.append("avatar_id", aid);
+      fd.append("file", inp.files[0]);
+      const res = await fetch("/api/avatars/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi tạo dáng: " + (data.detail || ""), "err"); return; }
+      inp.value = "";
+      toast(`Đang pre-bake dáng "${aid}" dưới nền...`);
+      loadAvatars();
+    }
+
+    async function loadWatchdog() {
+      try {
+        const res = await fetch("/api/watchdog");
+        const w = await res.json();
+        document.getElementById("wd-running-sw").checked = !!w.running;
+        document.getElementById("wd-status-txt").textContent = w.running
+          ? `Đang chạy bảo vệ (PID ${w.pid}) · ngưỡng GPU ${w.gpu_temp_limit}°C.`
+          : `Trạng thái: đang tắt · ngưỡng GPU ${w.gpu_temp_limit}°C.`;
+        document.getElementById("wd-gpu-limit").value = w.gpu_temp_limit ?? 82;
+        document.getElementById("wd-chat-id").value = w.chat_id || "";
+        document.getElementById("wd-token-hint").textContent = w.telegram_enabled
+          ? `Đã lưu Bot Token: ${w.bot_token_masked} (Chat ID: ${w.chat_id}).`
+          : "Chưa cấu hình Telegram Bot.";
+      } catch (e) {}
+    }
+    async function toggleWatchdog(enabled) {
+      const res = await fetch("/api/watchdog/toggle", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ enabled }) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi bật/tắt Watchdog", "err"); return; }
+      toast(enabled ? "Đã bật Watchdog tự hồi sinh 24/7!" : "Đã tắt Watchdog.");
+      loadWatchdog();
+    }
+    async function saveWatchdogConfig(clearTg) {
+      const payload = {
+        gpu_temp_limit: Number(document.getElementById("wd-gpu-limit").value || 82),
+        telegram_bot_token: document.getElementById("wd-bot-token").value.trim(),
+        telegram_chat_id: document.getElementById("wd-chat-id").value.trim(),
+        clear_telegram: !!clearTg,
+      };
+      const res = await fetch("/api/watchdog/config", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi lưu Watchdog/Telegram", "err"); return; }
+      document.getElementById("wd-bot-token").value = "";
+      toast(clearTg ? "Đã xóa cấu hình Telegram." : "Đã lưu cấu hình Watchdog & Telegram!");
+      loadWatchdog();
+    }
+    async function testTelegram() {
+      const res = await fetch("/api/watchdog/test-telegram", { method: "POST" });
+      const data = await res.json();
+      toast(data.detail || (data.ok ? "Đã gửi test!" : "Gửi lỗi"), data.ok ? "ok" : "err");
+    }
+
+    async function loadBudget() {
+      try {
+        const res = await fetch("/api/budget");
+        const b = await res.json();
+        const elChars = b.tts?.elevenlabs_chars ?? 0;
+        const llmCalls = b.llm?.total_calls ?? 0;
+        document.getElementById("bg-el-chars").textContent = Number(elChars).toLocaleString("vi-VN");
+        document.getElementById("bg-llm-calls").textContent = Number(llmCalls).toLocaleString("vi-VN");
+        document.getElementById("bg-est-vnd").textContent = `${Number(b.est_cost_vnd || 0).toLocaleString("vi-VN")}đ`;
+        const vb = document.getElementById("voice-el-usage-badge");
+        if (vb) vb.textContent = `ElevenLabs hôm nay: ${Number(elChars).toLocaleString("vi-VN")} ký tự`;
+        if (!window._budgetSynced && b.budget) {
+          document.getElementById("bg-el-limit").value = b.budget.elevenlabs_daily_limit ?? 0;
+          document.getElementById("bg-llm-limit").value = b.budget.llm_daily_limit ?? 0;
+          document.getElementById("bg-auto-fb").checked = !!b.budget.auto_fallback;
+          window._budgetSynced = true;
+        }
+      } catch (e) {}
+    }
+    async function saveBudget() {
+      const payload = {
+        auto_fallback: document.getElementById("bg-auto-fb").checked,
+        elevenlabs_daily_limit: Number(document.getElementById("bg-el-limit").value || 0),
+        llm_daily_limit: Number(document.getElementById("bg-llm-limit").value || 0),
+      };
+      const res = await fetch("/api/budget", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi lưu hạn mức chi phí", "err"); return; }
+      toast("Đã lưu cài đặt thống kê / trần chi phí!");
+      loadBudget();
+    }
+
+    async function restoreBackup() {
+      const inp = document.getElementById("backup-file");
+      if (!inp.files || !inp.files.length) { toast("Chọn file sao lưu .zip trước.", "warn"); return; }
+      if (!confirm("Khôi phục sẽ ghi đè kho sách, FAQ, từ cấm và cài đặt bằng bản sao lưu này?")) return;
+      const fd = new FormData();
+      fd.append("file", inp.files[0]);
+      const res = await fetch("/api/backup/restore", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi khôi phục: " + (data.detail || ""), "err"); return; }
+      inp.value = "";
+      toast(`Đã khôi phục ${data.count} mục dữ liệu!`);
+      loadCatalog(); loadFaq(); loadCompliance(); refreshStatus();
+    }
+
+    async function triggerGesture(audiotype) {
+      const res = await fetch("/api/actions/trigger", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ audiotype }) });
+      const data = await res.json();
+      const labels = { 0: "Dáng nghỉ", 2: "Vẫy tay chào", 3: "Chỉ giỏ hàng", 4: "Gật đầu biểu cảm" };
+      toast(data.ok ? `MC đang thực hiện: ${labels[audiotype] || audiotype}` : "Không gửi được cử chỉ (kiểm tra :8010)", data.ok ? "ok" : "warn");
+    }
+    async function saveAutoGestureToggle() {
+      const auto_gesture_enabled = document.getElementById("tune-gesture").checked;
+      await fetch("/api/actions/trigger", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ audiotype: 0, auto_gesture_enabled }) });
+      toast(auto_gesture_enabled ? "Đã bật tự đổi cử chỉ theo câu nói." : "Đã tắt tự đổi cử chỉ.");
+    }
+    async function saveWebLookupToggle() {
+      const enabled = document.getElementById("tune-weblookup").checked;
+      await fetch("/api/web-lookup/config", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ enabled }) });
+      toast(enabled ? "Đã bật AI tự tra web shop.alphabooks.vn." : "Đã tắt tự tra web Alpha Books.");
+    }
+    async function loadAudioFx() {
+      try {
+        const res = await fetch("/api/audio-fx");
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById("fx-loudnorm").checked = d.loudnorm_enabled !== false;
+        document.getElementById("fx-emotion").checked = d.dynamic_emotion_enabled !== false;
+        document.getElementById("fx-cues").checked = d.vieneu_emotion_cues !== false;
+      } catch (e) {}
+    }
+    async function saveAudioFx() {
+      const payload = {
+        loudnorm_enabled: document.getElementById("fx-loudnorm").checked,
+        dynamic_emotion_enabled: document.getElementById("fx-emotion").checked,
+        vieneu_emotion_cues: document.getElementById("fx-cues").checked,
+      };
+      const res = await fetch("/api/audio-fx", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      toast(res.ok ? "Đã lưu chuẩn hóa âm lượng & cảm xúc động!" : "Lỗi lưu cài đặt âm thanh", res.ok ? "ok" : "err");
+    }
+    async function testWebLookup() {
+      const query = document.getElementById("web-lookup-q").value.trim();
+      const box = document.getElementById("web-lookup-msg");
+      if (!query) { toast("Nhập tên sách cần tra.", "warn"); return; }
+      box.textContent = "Đang tìm trên shop.alphabooks.vn...";
+      const res = await fetch("/api/web-lookup/test", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ query }) });
+      const data = await res.json();
+      if (data.ok && data.book) {
+        const b = data.book;
+        const chars = b.body_chars || (b.full_description ? String(b.full_description).length : 0);
+        const pts = b.key_points_count || (b.key_points ? b.key_points.length : 0);
+        box.textContent = `Tìm thấy: ${b.name} | TG: ${b.author || "?"} | ${b.pages || "?"} | ${b.cover_type || "?"} | Nội dung: ${chars} ký tự · ${pts} ý chính`;
+      } else {
+        box.textContent = data.error || "Không tìm thấy sách khớp.";
+      }
+    }
+    function _getSpotlightPayload() {
+      const urlOrQ = (document.getElementById("spotlight-url")?.value || "").trim();
+      const sku = urlOrQ ? "" : (document.getElementById("spotlight-select")?.value || "");
+      return { sku, url_or_query: urlOrQ, interrupt: true };
+    }
+    function _renderSpotlightBook(b, beats) {
+      const box = document.getElementById("spotlight-preview");
+      if (!box || !b) return;
+      const meta = [b.author ? `TG: ${b.author}` : "", b.pages || "", b.cover_type || ""].filter(Boolean).join(" · ");
+      const kps = (b.key_points || []).slice(0, 4).map(p => `<li style="margin:2px 0;">${esc(p)}</li>`).join("");
+      const stageMap = { hook: "1. Mở móc", insights: "2. Ý chính", audience: "3. Ai nên đọc", offer: "4. Chốt deal" };
+      const beatsHtml = (beats && beats.length)
+        ? `<div style="margin-top:7px;padding-top:6px;border-top:1px solid var(--border);"><div style="font-weight:700;color:var(--sky);margin-bottom:4px;">Kịch bản 4 nhịp MC sẽ nói:</div>${beats.map(bt => `<div style="margin-bottom:4px;"><b style="color:var(--text);">${esc(stageMap[bt.stage] || bt.stage)}:</b> ${esc(bt.speech)}</div>`).join("")}</div>`
+        : "";
+      box.innerHTML =
+        `<div style="font-weight:700;color:var(--text);margin-bottom:2px;">${b.sku ? `<span class="badge guard" style="margin-right:5px;">${esc(b.sku)}</span>` : ""}${esc(b.name || "")}</div>` +
+        (meta ? `<div style="font-size:11.5px;color:var(--lavender);margin-bottom:4px;">${esc(meta)}</div>` : "") +
+        (kps ? `<ul style="margin:4px 0 4px 16px;padding:0;color:var(--text);">${kps}</ul>` : (b.summary ? `<div style="color:var(--text);">${esc(b.summary)}</div>` : "")) +
+        (b.target_readers ? `<div style="font-size:11.5px;color:var(--mint);margin-top:3px;"><b>Hợp với:</b> ${esc(b.target_readers)}</div>` : "") +
+        beatsHtml;
+    }
+    async function previewSpotlight() {
+      const payload = _getSpotlightPayload();
+      if (!payload.sku && !payload.url_or_query) { toast("Chọn 1 cuốn sách hoặc dán link shop.alphabooks.vn.", "warn"); return; }
+      const box = document.getElementById("spotlight-preview");
+      box.textContent = "Đang bóc nội dung chi tiết từ kho / shop.alphabooks.vn...";
+      try {
+        const res = await fetch("/api/spotlight/preview", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!data.ok || !data.book) { box.textContent = data.error || "Không tìm thấy sách."; toast(data.error || "Không tìm thấy sách.", "warn"); return; }
+        _renderSpotlightBook(data.book, null);
+        loadCatalog();
+        toast("Đã lấy xong ý chính cuốn sách!");
+      } catch (e) { box.textContent = "Lỗi kết nối khi tra cứu sách."; }
+    }
+    async function startSpotlight() {
+      const payload = _getSpotlightPayload();
+      if (!payload.sku && !payload.url_or_query) { toast("Chọn 1 cuốn sách hoặc dán link shop.alphabooks.vn.", "warn"); return; }
+      const btn = document.getElementById("spotlight-start-btn");
+      const badge = document.getElementById("spotlight-status-badge");
+      if (btn) btn.disabled = true;
+      if (badge) badge.textContent = "Đang soạn 4 nhịp...";
+      try {
+        const res = await fetch("/api/spotlight/start", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!data.ok) { toast(data.error || "Không chạy được Review sâu.", "warn"); if (badge) badge.textContent = "Lỗi"; return; }
+        _renderSpotlightBook(data.book, data.beats);
+        toast("MC bắt đầu thuyết trình Review sâu 4 nhịp!");
+        refreshSpotlightStatus();
+        loadCatalog();
+      } catch (e) { toast("Lỗi khởi chạy Review sâu.", "err"); }
+      finally { if (btn) btn.disabled = false; }
+    }
+    async function stopSpotlight() {
+      await fetch("/api/spotlight/stop", { method: "POST" });
+      refreshSpotlightStatus();
+      toast("Đã dừng Review sâu.");
+    }
+    async function refreshSpotlightStatus() {
+      try {
+        const res = await fetch("/api/spotlight/status");
+        if (!res.ok) return;
+        const st = await res.json();
+        const badge = document.getElementById("spotlight-status-badge");
+        if (!badge) return;
+        if (st.running) {
+          badge.className = "badge llm";
+          badge.textContent = `Đang đọc nhịp ${st.beat_index || 1}/${st.total_beats || 4}`;
+        } else if (st.interrupted_for_vip) {
+          badge.className = "badge guard";
+          badge.textContent = "Đã nhường khách VIP";
+        } else if (st.last_error) {
+          badge.className = "badge error";
+          badge.textContent = "Lỗi";
+        } else if (st.beat_index && st.beat_index >= (st.total_beats || 4)) {
+          badge.className = "badge mint";
+          badge.textContent = "Xong 4 nhịp";
+        } else {
+          badge.className = "badge guard";
+          badge.textContent = "Sẵn sàng";
+        }
+      } catch (e) {}
+    }
+    async function enrichCatalogFromWeb() {
+      const res = await fetch("/api/catalog/enrich-web", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ download_covers: true, limit: 67, force_refresh: true }) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi khởi chạy làm giàu kho", "err"); return; }
+      toast("Đang đào hồ sơ sâu & tải bìa từ shop.alphabooks.vn...");
+      const pollEnrich = async () => {
+        const sr = await fetch("/api/catalog/enrich-status");
+        const st = await sr.json();
+        document.getElementById("enrich-status-msg").textContent = st.message || "";
+        if (st.running) setTimeout(pollEnrich, 2000);
+        else { loadCatalog(); toast("Hoàn tất đào hồ sơ sâu 67 sách!"); }
+      };
+      pollEnrich();
+    }
+
+    refreshStatus();
+    refreshLogs();
+    refreshAnalytics();
+    loadCatalog();
+    loadVoices();
+    loadSongs();
+    loadCompliance();
+    loadBudget();
+    loadAudioFx();
+    loadMotionPool();
+    refreshSpotlightStatus();
+    const _qs = new URLSearchParams(location.search);
+    const startView = _qs.get("view");
+    const startTab = _qs.get("tab");
+    if (["live", "voice", "data", "settings", "director", "ai", "ops"].includes(startView)) {
+      showView(startView);
+      if (startView === "data" && ["cat", "dir", "faq", "un"].includes(startTab)) showDataTab(startTab);
+      if (startView === "voice" && ["voice", "motion"].includes(startTab)) showVoiceTab(startTab);
+      if (startView === "settings" && ["connect", "ai", "ops"].includes(startTab)) showSettingsTab(startTab);
+    }
+    setInterval(refreshStatus, 3000);
+    setInterval(refreshLogs, 2000);
+    setInterval(refreshAnalytics, 4000);
+    setInterval(loadMotionPool, 3500);
+    setInterval(refreshSpotlightStatus, 3000);
+  </script>
+</body>
+</html>

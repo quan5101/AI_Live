@@ -1,0 +1,15 @@
+{
+  "auto_cycle": true,
+  "clips": [
+    {"id": "shop_host", "label": "Đứng tự nhiên", "weight": 2, "tags": ["idle", "calm"], "enabled": true},
+    {"id": "shop_host_active", "label": "Trình bày 2 tay", "weight": 3, "tags": ["book", "speak"], "enabled": true},
+    {"id": "act_wave", "label": "Vẫy tay chào", "weight": 1, "tags": ["welcome"], "enabled": true},
+    {"id": "act_point_cart", "label": "Chỉ giỏ hàng", "weight": 2, "tags": ["book", "deal", "pin"], "enabled": true},
+    {"id": "act_nod_listen", "label": "Gật đầu lắng nghe", "weight": 2, "tags": ["chitchat", "idle"], "enabled": true},
+    {"id": "act_heart_thanks", "label": "Đặt tay cảm ơn", "weight": 1, "tags": ["thanks", "chitchat"], "enabled": true},
+    {"id": "act_two_hands", "label": "Hai tay nhấn mạnh", "weight": 2, "tags": ["book", "combo"], "enabled": true},
+    {"id": "act_count_points", "label": "Đếm 1-2-3 điểm hay", "weight": 2, "tags": ["book", "expert"], "enabled": true},
+    {"id": "act_thumbs_up", "label": "Giơ ngón cái tán thành", "weight": 1, "tags": ["deal", "genz"], "enabled": true},
+    {"id": "act_lean_curious", "label": "Nghiêng người đọc cmt", "weight": 2, "tags": ["chitchat", "idle"], "enabled": true}
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  {"audiotype": 2, "imgpath": "data/custom_actions/wave", "audiopath": ""},
+  {"audiotype": 3, "imgpath": "data/custom_actions/point_cart", "audiopath": ""},
+  {"audiotype": 4, "imgpath": "data/custom_actions/nod_listen", "audiopath": ""}
+]
