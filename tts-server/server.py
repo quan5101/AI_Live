@@ -11,15 +11,17 @@ Voice drop-in folder: ../assets/voice_samples/
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import wave
 from pathlib import Path
-from typing import Iterator
+from typing import Any, Iterator
 
 import httpx
 
@@ -240,8 +242,56 @@ _DEFAULT_ELEVENLABS: dict = {
     "speed": 1.0,
     "use_speaker_boost": True,
 }
+_VALID_TTS_ENGINES = ("vieneu", "edge", "elevenlabs", "minimax", "vbee", "openai_tts")
+
+_EDGE_VI_PRESETS: list[dict[str, str]] = [
+    {"voice_id": "vi-VN-HoaiMyNeural", "name": "Hoài My — Nữ Việt (Microsoft Neural · 0 đồng)"},
+    {"voice_id": "vi-VN-NamMinhNeural", "name": "Nam Minh — Nam Việt (Microsoft Neural · 0 đồng)"},
+]
+_MINIMAX_MODELS: tuple[str, ...] = ("speech-02-turbo", "speech-02-hd", "speech-2.5-turbo-preview")
+_VBEE_VI_PRESETS: list[dict[str, str]] = [
+    {"voice_id": "hn_female_ngochuyen_full_48k-fhg", "name": "Ngọc Huyền — Nữ Hà Nội (Vbee)"},
+    {"voice_id": "hn_female_maiphuong_vdts_48k-fhg", "name": "Mai Phương — Nữ Hà Nội (Vbee)"},
+    {"voice_id": "sg_female_lantrinh_vdts_48k-fhg", "name": "Lan Trinh — Nữ Sài Gòn (Vbee)"},
+]
+_OPENAI_TTS_MODELS: tuple[str, ...] = ("gpt-4o-mini-tts", "tts-1", "tts-1-hd")
+
+_DEFAULT_PROVIDERS: dict[str, dict[str, Any]] = {
+    "edge": {
+        "voice_id": "vi-VN-HoaiMyNeural",
+        "voice_name": "Hoài My — Nữ Việt (0 đồng)",
+        "speed": 1.0,
+    },
+    "minimax": {
+        "api_key": "",
+        "base_url": "https://api.minimax.io",
+        "model": "speech-02-turbo",
+        "voice_id": "Vietnamese_female_1_v1",
+        "voice_name": "MiniMax Việt",
+        "speed": 1.0,
+        "pitch": 0,
+    },
+    "vbee": {
+        "api_key": "",
+        "app_id": "",
+        "endpoint": "https://vbee.vn/api/v1/tts",
+        "voice_id": "hn_female_ngochuyen_full_48k-fhg",
+        "voice_name": "Ngọc Huyền — Nữ Hà Nội (Vbee)",
+        "speed": 1.0,
+    },
+    "openai_tts": {
+        "api_key": "",
+        "base_url": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini-tts",
+        "voice_id": "nova",
+        "voice_name": "Nova (OpenAI)",
+        "speed": 1.0,
+    },
+}
+
 _voice_engine: str = "vieneu"
 _elevenlabs_cfg: dict = dict(_DEFAULT_ELEVENLABS)
+_providers_cfg: dict[str, dict[str, Any]] = {k: dict(v) for k, v in _DEFAULT_PROVIDERS.items()}
 
 app = FastAPI(title="Shopee AI Live - VieNeu-TTS Server")
 
@@ -308,6 +358,7 @@ def _save_full_voice_config(
     voice: str | None = None,
     custom_file: str | None = None,
     elevenlabs: dict | None = None,
+    providers: dict | None = None,
 ) -> None:
     cfg = _load_voice_config()
     if engine is not None:
@@ -320,6 +371,8 @@ def _save_full_voice_config(
         cfg["custom_file"] = custom_file
     if elevenlabs is not None:
         cfg["elevenlabs"] = dict(elevenlabs)
+    if providers is not None:
+        cfg["providers"] = {k: dict(v) for k, v in providers.items()}
     VOICE_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp = VOICE_CONFIG_PATH.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -327,7 +380,51 @@ def _save_full_voice_config(
 
 
 def _save_voice_config(mode: str, voice: str, custom_file: str = "", engine: str = "vieneu") -> None:
-    _save_full_voice_config(engine=engine, mode=mode, voice=voice, custom_file=custom_file, elevenlabs=_elevenlabs_cfg)
+    _save_full_voice_config(
+        engine=engine,
+        mode=mode,
+        voice=voice,
+        custom_file=custom_file,
+        elevenlabs=_elevenlabs_cfg,
+        providers=_providers_cfg,
+    )
+
+
+def _providers_public_cfg() -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for pname, raw in _providers_cfg.items():
+        pub = dict(raw)
+        key = str(pub.pop("api_key", "") or "")
+        pub["has_key"] = bool(key)
+        pub["api_key_masked"] = _mask_secret(key)
+        if pname == "edge":
+            pub["presets"] = list(_EDGE_VI_PRESETS)
+        elif pname == "minimax":
+            pub["models"] = list(_MINIMAX_MODELS)
+        elif pname == "vbee":
+            pub["presets"] = list(_VBEE_VI_PRESETS)
+        elif pname == "openai_tts":
+            pub["models"] = list(_OPENAI_TTS_MODELS)
+        out[pname] = pub
+    return out
+
+
+def _effective_engine() -> str:
+    eng = (_voice_engine or "vieneu").strip().lower()
+    if eng == "elevenlabs":
+        return "elevenlabs" if _elevenlabs_enabled() else "vieneu"
+    if eng == "edge":
+        return "edge"
+    if eng == "minimax":
+        c = _providers_cfg.get("minimax") or {}
+        return "minimax" if (str(c.get("api_key", "")).strip() and str(c.get("voice_id", "")).strip()) else "vieneu"
+    if eng == "vbee":
+        c = _providers_cfg.get("vbee") or {}
+        return "vbee" if (str(c.get("api_key", "")).strip() and str(c.get("app_id", "")).strip() and str(c.get("voice_id", "")).strip()) else "vieneu"
+    if eng == "openai_tts":
+        c = _providers_cfg.get("openai_tts") or {}
+        return "openai_tts" if (str(c.get("api_key", "")).strip() and str(c.get("voice_id", "")).strip()) else "vieneu"
+    return "vieneu"
 
 
 def _elevenlabs_public_cfg() -> dict:
@@ -358,10 +455,215 @@ def _elevenlabs_enabled() -> bool:
 
 
 def _current_active_source() -> str:
-    if _elevenlabs_enabled():
+    eng = _effective_engine()
+    if eng == "elevenlabs":
         vname = str(_elevenlabs_cfg.get("voice_name") or _elevenlabs_cfg.get("voice_id") or "custom").strip()
         return f"elevenlabs:{vname}"
+    if eng in ("edge", "minimax", "vbee", "openai_tts"):
+        c = _providers_cfg.get(eng) or {}
+        vname = str(c.get("voice_name") or c.get("voice_id") or eng).strip()
+        return f"{eng}:{vname}"
     return _active_voice_source
+
+
+def _tone_speed(base_speed: float, tone: str | None = None, lo: float = 0.7, hi: float = 1.4) -> float:
+    spd = float(base_speed or 1.0)
+    if not _audio_fx_cfg.get("dynamic_emotion_enabled", True):
+        return _clamp(spd, lo, hi)
+    active = (tone or _audio_fx_cfg.get("current_tone") or "shopee_mc").strip().lower()
+    if active == "expert":
+        spd -= 0.04
+    elif active in ("genz", "sing"):
+        spd += 0.04
+    return _clamp(spd, lo, hi)
+
+
+def _decode_audio_to_16k_pcm(raw_bytes: bytes, input_fmt: str = "mp3", pcm_sr: int = TARGET_SR) -> bytes:
+    """Convert raw audio (pcm/wav/mp3/ogg) into broadcast-processed 16kHz mono int16 PCM."""
+    if not raw_bytes:
+        raise RuntimeError("Audio rỗng từ nhà cung cấp TTS")
+    loudnorm = bool(_audio_fx_cfg.get("loudnorm_enabled", True))
+    fmt = (input_fmt or "mp3").lower()
+    if fmt == "pcm":
+        usable = raw_bytes[:-1] if (len(raw_bytes) % 2 == 1) else raw_bytes
+        arr = np.frombuffer(usable, dtype=np.int16).astype(np.float32) / 32768.0
+        audio_16k = _to_mono_16k_float(arr, pcm_sr)
+        audio_16k = _broadcast_process_audio(audio_16k, enabled=loudnorm)
+        return _float_to_s16le_bytes(audio_16k)
+    if fmt == "wav":
+        try:
+            data, sr = sf.read(io.BytesIO(raw_bytes), dtype="float32")
+            audio_16k = _to_mono_16k_float(data, int(sr))
+            audio_16k = _broadcast_process_audio(audio_16k, enabled=loudnorm)
+            return _float_to_s16le_bytes(audio_16k)
+        except Exception:
+            pass
+    proc = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-i", "pipe:0", "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "1", "-ar", str(TARGET_SR), "pipe:1"],
+        input=raw_bytes,
+        capture_output=True,
+        timeout=25,
+    )
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError(f"FFmpeg decode TTS thất bại: {proc.stderr.decode('utf-8', errors='replace')[:180]}")
+    return _process_pcm16_chunk(proc.stdout, enabled=loudnorm)
+
+
+def _minimax_pcm_bytes(text: str, cfg: dict[str, Any], tone: str | None = None) -> bytes:
+    api_key = str(cfg.get("api_key", "")).strip()
+    if not api_key:
+        raise ValueError("Chưa nhập MiniMax API Key")
+    base = str(cfg.get("base_url") or "https://api.minimax.io").rstrip("/")
+    url = f"{base}/v1/t2a_v2"
+    spd = _tone_speed(float(cfg.get("speed", 1.0)), tone=tone, lo=0.5, hi=2.0)
+    payload = {
+        "model": str(cfg.get("model") or "speech-02-turbo"),
+        "text": _strip_emotion_cues(text),
+        "stream": False,
+        "output_format": "hex",
+        "voice_setting": {
+            "voice_id": str(cfg.get("voice_id") or "Vietnamese_female_1_v1"),
+            "speed": round(spd, 2),
+            "vol": 1.0,
+            "pitch": int(cfg.get("pitch", 0) or 0),
+        },
+        "audio_setting": {"sample_rate": TARGET_SR, "format": "pcm", "channel": 1},
+    }
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    with httpx.Client(timeout=20.0) as client:
+        res = client.post(url, headers=headers, json=payload)
+        if res.status_code >= 400:
+            raise RuntimeError(f"MiniMax HTTP {res.status_code}: {res.text[:220]}")
+        data = res.json()
+    base_resp = data.get("base_resp") or {}
+    if base_resp.get("status_code") not in (None, 0):
+        raise RuntimeError(f"MiniMax error {base_resp.get('status_code')}: {base_resp.get('status_msg', '')}")
+    hex_audio = str((data.get("data") or {}).get("audio") or "").strip()
+    if not hex_audio:
+        raise RuntimeError("MiniMax không trả về dữ liệu audio")
+    raw = bytes.fromhex(hex_audio)
+    fmt = str((data.get("extra_info") or {}).get("audio_format") or "pcm").lower()
+    sr = int((data.get("extra_info") or {}).get("audio_sample_rate") or TARGET_SR)
+    return _decode_audio_to_16k_pcm(raw, input_fmt=fmt, pcm_sr=sr)
+
+
+def _vbee_pcm_bytes(text: str, cfg: dict[str, Any], tone: str | None = None) -> bytes:
+    api_key = str(cfg.get("api_key", "")).strip()
+    app_id = str(cfg.get("app_id", "")).strip()
+    if not api_key or not app_id:
+        raise ValueError("Cần nhập đủ Vbee Bearer Token và App-Id")
+    endpoint = str(cfg.get("endpoint") or "https://vbee.vn/api/v1/tts").rstrip("/")
+    spd = round(_tone_speed(float(cfg.get("speed", 1.0)), tone=tone, lo=0.5, hi=1.8), 2)
+    voice_code = str(cfg.get("voice_id") or "hn_female_ngochuyen_full_48k-fhg").strip()
+    clean_text = _strip_emotion_cues(text)
+    headers = {"Authorization": f"Bearer {api_key}", "app-id": app_id, "App-Id": app_id, "Content-Type": "application/json"}
+    payload = {
+        "app_id": app_id,
+        "input_text": clean_text,
+        "text": clean_text,
+        "voice_code": voice_code,
+        "voiceCode": voice_code,
+        "speed_rate": str(spd),
+        "speed": spd,
+        "audio_type": "mp3",
+        "outputFormat": "mp3",
+        "response_type": "indirect",
+    }
+    with httpx.Client(timeout=20.0, follow_redirects=True) as client:
+        res = client.post(endpoint, headers=headers, json=payload)
+        if res.status_code >= 400:
+            raise RuntimeError(f"Vbee HTTP {res.status_code}: {res.text[:220]}")
+        ctype = (res.headers.get("content-type") or "").lower()
+        if "audio/" in ctype or "octet-stream" in ctype:
+            return _decode_audio_to_16k_pcm(res.content, input_fmt="wav" if "wav" in ctype else "mp3")
+        data = res.json()
+        result = data.get("result") if isinstance(data.get("result"), dict) else data
+        audio_url = str(result.get("audio_link") or result.get("audio_url") or result.get("url") or "").strip()
+        req_id = str(result.get("request_id") or result.get("id") or "").strip()
+        if not audio_url and req_id:
+            deadline = time.time() + 8.0
+            while time.time() < deadline:
+                time.sleep(0.5)
+                pr = client.get(f"{endpoint}/{req_id}", headers=headers)
+                if pr.status_code == 200:
+                    pj = pr.json()
+                    p_res = pj.get("result") if isinstance(pj.get("result"), dict) else pj
+                    audio_url = str(p_res.get("audio_link") or p_res.get("audio_url") or "").strip()
+                    if audio_url:
+                        break
+                    if str(p_res.get("status", "")).upper() in ("FAILURE", "FAILED", "ERROR"):
+                        raise RuntimeError(f"Vbee synthesis failed: {p_res}")
+        if not audio_url:
+            raise RuntimeError("Vbee chưa trả về audio_link (hãy kiểm tra gói Sync/Indirect trên tài khoản Vbee)")
+        aud = client.get(audio_url)
+        aud.raise_for_status()
+        return _decode_audio_to_16k_pcm(aud.content, input_fmt="wav" if audio_url.lower().endswith(".wav") else "mp3")
+
+
+def _openai_tts_pcm_bytes(text: str, cfg: dict[str, Any], tone: str | None = None) -> bytes:
+    api_key = str(cfg.get("api_key", "")).strip()
+    if not api_key:
+        raise ValueError("Chưa nhập OpenAI-Compatible TTS API Key")
+    base = str(cfg.get("base_url") or "https://api.openai.com/v1").rstrip("/")
+    url = base if base.endswith("/audio/speech") else f"{base}/audio/speech"
+    spd = round(_tone_speed(float(cfg.get("speed", 1.0)), tone=tone, lo=0.5, hi=2.0), 2)
+    payload = {
+        "model": str(cfg.get("model") or "gpt-4o-mini-tts"),
+        "input": _strip_emotion_cues(text),
+        "voice": str(cfg.get("voice_id") or "nova"),
+        "speed": spd,
+        "response_format": "wav",
+    }
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    with httpx.Client(timeout=25.0) as client:
+        res = client.post(url, headers=headers, json=payload)
+        if res.status_code >= 400:
+            raise RuntimeError(f"OpenAI TTS HTTP {res.status_code}: {res.text[:220]}")
+        ctype = (res.headers.get("content-type") or "").lower()
+        return _decode_audio_to_16k_pcm(res.content, input_fmt="wav" if "wav" in ctype or res.content[:4] == b"RIFF" else "mp3")
+
+
+def _edge_tts_pcm_bytes(text: str, cfg: dict[str, Any], tone: str | None = None) -> bytes:
+    try:
+        import edge_tts  # type: ignore
+    except ImportError as exc:
+        raise RuntimeError("Chưa cài thư viện edge-tts trong tts-server/.venv") from exc
+    voice = str(cfg.get("voice_id") or "vi-VN-HoaiMyNeural").strip()
+    spd = _tone_speed(float(cfg.get("speed", 1.0)), tone=tone, lo=0.7, hi=1.4)
+    pct = int(round((spd - 1.0) * 100))
+    rate = f"{pct:+d}%"
+    clean_text = _strip_emotion_cues(text)
+
+    async def _collect() -> bytes:
+        comm = edge_tts.Communicate(clean_text, voice=voice, rate=rate)
+        buf = bytearray()
+        async for chunk in comm.stream():
+            if chunk.get("type") == "audio" and chunk.get("data"):
+                buf.extend(chunk["data"])
+        return bytes(buf)
+
+    mp3_bytes = asyncio.run(_collect())
+    return _decode_audio_to_16k_pcm(mp3_bytes, input_fmt="mp3")
+
+
+def _provider_pcm_bytes(engine: str, text: str, cfg: dict[str, Any], tone: str | None = None) -> tuple[bytes, float]:
+    t0 = time.perf_counter()
+    if engine == "minimax":
+        pcm = _minimax_pcm_bytes(text, cfg, tone=tone)
+    elif engine == "vbee":
+        pcm = _vbee_pcm_bytes(text, cfg, tone=tone)
+    elif engine == "openai_tts":
+        pcm = _openai_tts_pcm_bytes(text, cfg, tone=tone)
+    elif engine == "edge":
+        pcm = _edge_tts_pcm_bytes(text, cfg, tone=tone)
+    else:
+        raise ValueError(f"Unsupported external TTS provider: {engine}")
+    return pcm, time.perf_counter() - t0
+
+
+def _pcm_bytes_chunk_iter(pcm_bytes: bytes, chunk_size: int = 4096) -> Iterator[bytes]:
+    for i in range(0, len(pcm_bytes), chunk_size):
+        yield pcm_bytes[i : i + chunk_size]
 
 
 def _pcm_to_wav_bytes(pcm_bytes: bytes, sr: int = TARGET_SR) -> bytes:
@@ -536,15 +838,21 @@ def _pick_default_voice(tts_obj) -> tuple[str | None, str]:
 
 @app.on_event("startup")
 def startup_load_model() -> None:
-    global _tts, _src_sr, _active_voice, _active_voice_source, _voice_engine, _elevenlabs_cfg, _budget_cfg
+    global _tts, _src_sr, _active_voice, _active_voice_source, _voice_engine, _elevenlabs_cfg, _budget_cfg, _providers_cfg
     t0 = time.perf_counter()
     cfg = _load_voice_config()
     saved_eng = str(cfg.get("engine", "vieneu")).strip().lower()
-    _voice_engine = saved_eng if saved_eng in ("vieneu", "elevenlabs") else "vieneu"
+    _voice_engine = saved_eng if saved_eng in _VALID_TTS_ENGINES else "vieneu"
     merged_el = dict(_DEFAULT_ELEVENLABS)
     if isinstance(cfg.get("elevenlabs"), dict):
         merged_el.update(cfg["elevenlabs"])
     _elevenlabs_cfg = merged_el
+    merged_provs = {k: dict(v) for k, v in _DEFAULT_PROVIDERS.items()}
+    if isinstance(cfg.get("providers"), dict):
+        for pk, pv in cfg["providers"].items():
+            if pk in merged_provs and isinstance(pv, dict):
+                merged_provs[pk].update(pv)
+    _providers_cfg = merged_provs
     if isinstance(cfg.get("budget"), dict):
         _budget_cfg = {
             "auto_fallback": bool(cfg["budget"].get("auto_fallback", False)),
@@ -658,15 +966,35 @@ class VoiceRegisterRequest(BaseModel):
 
 class VoicePreviewRequest(BaseModel):
     voice: str = ""
-    mode: str = "preset"  # "preset" | "custom" | "elevenlabs"
+    mode: str = "preset"  # "preset" | "custom" | "elevenlabs" | "minimax" | "vbee" | "openai_tts" | "edge"
     text: str = ""
     api_key: str = ""
+    app_id: str = ""
+    base_url: str = ""
+    endpoint: str = ""
     model_id: str = ""
+    model: str = ""
     stability: float | None = None
     similarity_boost: float | None = None
     style: float | None = None
     speed: float | None = None
+    pitch: int | None = None
     tone: str = ""
+
+
+class ProviderConfigRequest(BaseModel):
+    provider: str  # "vieneu" | "edge" | "elevenlabs" | "minimax" | "vbee" | "openai_tts"
+    activate: bool = True
+    api_key: str = ""
+    clear_api_key: bool = False
+    app_id: str = ""
+    base_url: str = ""
+    endpoint: str = ""
+    model: str = ""
+    voice_id: str = ""
+    voice_name: str = ""
+    speed: float = 1.0
+    pitch: int = 0
 
 
 class ElevenLabsConfigRequest(BaseModel):
@@ -691,7 +1019,7 @@ class ElevenLabsListRequest(BaseModel):
 def health() -> dict:
     return {
         "status": "ok" if _tts is not None else "loading",
-        "engine": "elevenlabs" if _elevenlabs_enabled() else "vieneu",
+        "engine": _effective_engine(),
         "voice": _active_voice,
         "voice_source": _current_active_source(),
         "src_sample_rate": _src_sr,
@@ -703,12 +1031,67 @@ def health() -> dict:
 @app.get("/voices")
 def voices() -> dict:
     return {
-        "engine": "elevenlabs" if _elevenlabs_enabled() else "vieneu",
+        "engine": _effective_engine(),
+        "available_engines": list(_VALID_TTS_ENGINES),
         "active_voice": _active_voice,
         "active_source": _current_active_source(),
         "presets": [list(v) for v in _preset_voices],
         "custom_files": _list_custom_wavs(),
         "elevenlabs": _elevenlabs_public_cfg(),
+        "providers": _providers_public_cfg(),
+    }
+
+
+@app.get("/voice/providers")
+def get_voice_providers() -> dict:
+    return {
+        "engine": _effective_engine(),
+        "available_engines": list(_VALID_TTS_ENGINES),
+        "active_source": _current_active_source(),
+        "elevenlabs": _elevenlabs_public_cfg(),
+        "providers": _providers_public_cfg(),
+    }
+
+
+@app.post("/voice/provider")
+def save_voice_provider(req: ProviderConfigRequest) -> dict:
+    global _voice_engine
+    prov = (req.provider or "").strip().lower()
+    if prov not in _VALID_TTS_ENGINES:
+        raise HTTPException(status_code=400, detail=f"Hãng giọng không hợp lệ: {prov}")
+    if prov in _providers_cfg:
+        cur = dict(_providers_cfg[prov])
+        if prov != "edge":
+            if req.clear_api_key:
+                cur["api_key"] = ""
+            elif req.api_key.strip():
+                cur["api_key"] = req.api_key.strip()
+        if req.app_id.strip() or prov == "vbee" and req.clear_api_key:
+            cur["app_id"] = "" if req.clear_api_key else req.app_id.strip()
+        if req.base_url.strip():
+            cur["base_url"] = req.base_url.strip()
+        if req.endpoint.strip():
+            cur["endpoint"] = req.endpoint.strip()
+        if req.model.strip():
+            cur["model"] = req.model.strip()
+        if req.voice_id.strip():
+            cur["voice_id"] = req.voice_id.strip()
+        if req.voice_name.strip():
+            cur["voice_name"] = req.voice_name.strip()
+        elif req.voice_id.strip():
+            cur["voice_name"] = req.voice_id.strip()
+        cur["speed"] = _clamp(req.speed, 0.5, 2.0)
+        if prov == "minimax":
+            cur["pitch"] = int(max(-12, min(12, int(req.pitch or 0))))
+        _providers_cfg[prov] = cur
+    if req.activate:
+        _voice_engine = prov
+    _save_full_voice_config(engine=_voice_engine, elevenlabs=_elevenlabs_cfg, providers=_providers_cfg)
+    return {
+        "ok": True,
+        "engine": _effective_engine(),
+        "active_source": _current_active_source(),
+        "providers": _providers_public_cfg(),
     }
 
 
@@ -867,6 +1250,32 @@ def preview_voice(req: VoicePreviewRequest):
         except Exception as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
+    if mode in ("minimax", "vbee", "openai_tts", "edge"):
+        cfg = dict(_providers_cfg.get(mode) or {})
+        if req.api_key.strip():
+            cfg["api_key"] = req.api_key.strip()
+        if req.app_id.strip():
+            cfg["app_id"] = req.app_id.strip()
+        if req.base_url.strip():
+            cfg["base_url"] = req.base_url.strip()
+        if req.endpoint.strip():
+            cfg["endpoint"] = req.endpoint.strip()
+        if (req.model or req.model_id).strip():
+            cfg["model"] = (req.model or req.model_id).strip()
+        if req.voice.strip():
+            cfg["voice_id"] = req.voice.strip()
+        if req.speed is not None:
+            cfg["speed"] = req.speed
+        if req.pitch is not None:
+            cfg["pitch"] = req.pitch
+        try:
+            pcm_bytes, elapsed = _provider_pcm_bytes(mode, sample_text, cfg, tone=req.tone or None)
+            wav_bytes = _pcm_to_wav_bytes(pcm_bytes, TARGET_SR)
+            print(f"[TTS][{mode}] preview synth: {elapsed:.3f}s | bytes={len(wav_bytes)}")
+            return Response(content=wav_bytes, media_type="audio/wav")
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
     if _tts is None:
         raise HTTPException(status_code=503, detail="TTS model not loaded yet")
     if mode == "custom":
@@ -961,14 +1370,15 @@ def save_tts_budget(req: BudgetConfigRequest) -> dict:
 
 @app.post("/v1/audio/speech")
 def openai_speech(req: SpeechRequest):
-    if _tts is None and not _elevenlabs_enabled():
+    eff = _effective_engine()
+    if _tts is None and eff == "vieneu":
         raise HTTPException(status_code=503, detail="TTS model not loaded yet")
     text = req.input.strip()
     if not text:
         raise HTTPException(status_code=400, detail="input text is empty")
     fmt = (req.response_format or "wav").lower()
 
-    if _elevenlabs_enabled():
+    if eff == "elevenlabs":
         if fmt == "pcm":
             return StreamingResponse(
                 _elevenlabs_pcm_stream(text, _elevenlabs_cfg),
@@ -981,7 +1391,22 @@ def openai_speech(req: SpeechRequest):
             return Response(content=wav_bytes, media_type="audio/wav")
         except Exception as exc:
             print(f"[TTS][ElevenLabs] wav failed ({exc}) -> fallback VieNeu-TTS!", file=sys.stderr, flush=True)
+    elif eff in ("minimax", "vbee", "openai_tts", "edge"):
+        try:
+            pcm_bytes, elapsed = _provider_pcm_bytes(eff, text, _providers_cfg.get(eff) or {})
+            print(f"[TTS][{eff}] synth: {elapsed:.3f}s | pcm={len(pcm_bytes)}B | text={text[:40]!r}")
+            if fmt == "pcm":
+                return StreamingResponse(
+                    _pcm_bytes_chunk_iter(pcm_bytes),
+                    media_type="application/octet-stream",
+                    headers={"X-Audio-Sample-Rate": str(TARGET_SR), "X-Audio-Channels": "1", "X-TTS-Engine": eff},
+                )
+            return Response(content=_pcm_to_wav_bytes(pcm_bytes, TARGET_SR), media_type="audio/wav")
+        except Exception as exc:
+            print(f"[TTS][{eff}] failed ({exc}) -> fallback VieNeu-TTS!", file=sys.stderr, flush=True)
 
+    if _tts is None:
+        raise HTTPException(status_code=503, detail="TTS fallback model not loaded")
     _record_tts_usage("vieneu", chars=len(text))
     voice = _resolve_voice(req.voice)
     if fmt == "pcm":
@@ -998,18 +1423,28 @@ def openai_speech(req: SpeechRequest):
 
 @app.post("/tts")
 def simple_tts(req: SimpleTTSRequest | None = None, text: str | None = Query(default=None)):
-    if _tts is None and not _elevenlabs_enabled():
+    eff = _effective_engine()
+    if _tts is None and eff == "vieneu":
         raise HTTPException(status_code=503, detail="TTS model not loaded yet")
     final_text = (req.text if req else text or "").strip()
     if not final_text:
         raise HTTPException(status_code=400, detail="text is empty")
-    if _elevenlabs_enabled():
+    if eff == "elevenlabs":
         try:
             wav_bytes, elapsed = _elevenlabs_wav_bytes(final_text, _elevenlabs_cfg)
             print(f"[TTS][ElevenLabs] /tts wav synth: {elapsed:.3f}s | bytes={len(wav_bytes)}")
             return Response(content=wav_bytes, media_type="audio/wav")
         except Exception as exc:
             print(f"[TTS][ElevenLabs] /tts failed ({exc}) -> fallback VieNeu-TTS!", file=sys.stderr, flush=True)
+    elif eff in ("minimax", "vbee", "openai_tts", "edge"):
+        try:
+            pcm_bytes, elapsed = _provider_pcm_bytes(eff, final_text, _providers_cfg.get(eff) or {})
+            print(f"[TTS][{eff}] /tts wav synth: {elapsed:.3f}s | bytes={len(pcm_bytes)}")
+            return Response(content=_pcm_to_wav_bytes(pcm_bytes, TARGET_SR), media_type="audio/wav")
+        except Exception as exc:
+            print(f"[TTS][{eff}] /tts failed ({exc}) -> fallback VieNeu-TTS!", file=sys.stderr, flush=True)
+    if _tts is None:
+        raise HTTPException(status_code=503, detail="TTS fallback model not loaded")
     _record_tts_usage("vieneu", chars=len(final_text))
     voice = _resolve_voice(req.voice if req else None)
     wav_bytes, elapsed = _synthesize_wav_bytes(final_text, voice)

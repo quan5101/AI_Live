@@ -14,6 +14,7 @@ __pycache__/
 data/llm_providers.json
 data/voice_config.json
 data/shopee_api.json
+data/mcp_config.json
 data/studio_state.json
 data/watchdog_config.json
 data/web_book_cache.json

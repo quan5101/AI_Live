@@ -1239,7 +1239,7 @@
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;">
                 <label class="switch-row" for="fx-loudnorm">
-                  <span>Chuẩn hóa phát thanh (-14 LUFS)<span class="sub-hint">Nén chống rè cho cả VieNeu &amp; ElevenLabs</span></span>
+                  <span>Chuẩn hóa phát thanh (-14 LUFS)<span class="sub-hint">Nén chống rè cho mọi hãng giọng nói</span></span>
                   <span class="switch"><input type="checkbox" id="fx-loudnorm" checked /><span class="track"></span></span>
                 </label>
                 <label class="switch-row" for="fx-emotion">
@@ -1247,13 +1247,166 @@
                   <span class="switch"><input type="checkbox" id="fx-emotion" checked /><span class="track"></span></span>
                 </label>
                 <label class="switch-row" for="fx-cues">
-                  <span>Nhãn cảm xúc VieNeu<span class="sub-hint">Tự điểm [cười] · [thở dài] (tự lọc khỏi ElevenLabs)</span></span>
+                  <span>Nhãn cảm xúc VieNeu<span class="sub-hint">Tự điểm [cười] · [thở dài] (tự lọc khỏi hãng API)</span></span>
                   <span class="switch"><input type="checkbox" id="fx-cues" checked /><span class="track"></span></span>
                 </label>
               </div>
             </div>
           </div>
         </div>
+
+          <!-- MULTI-PROVIDER TTS CARD -->
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2 class="card-title peach">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M8 22h8"/><path d="M12 19v3"/></svg>
+                Hãng Giọng Nói Mở Rộng (Edge-TTS 0đ · MiniMax · Vbee · OpenAI TTS)
+              </h2>
+              <span class="badge guard" id="ext-tts-active-badge">Tự động fallback VieNeu khi lỗi mạng</span>
+            </div>
+
+            <div class="sub-tabs" style="margin-bottom:12px;">
+              <button type="button" class="sub-tab active" id="ext-tts-tab-edge" onclick="switchExtTtsTab('edge')">Edge-TTS (0đ)</button>
+              <button type="button" class="sub-tab" id="ext-tts-tab-minimax" onclick="switchExtTtsTab('minimax')">MiniMax Speech</button>
+              <button type="button" class="sub-tab" id="ext-tts-tab-vbee" onclick="switchExtTtsTab('vbee')">Vbee AIVoice</button>
+              <button type="button" class="sub-tab" id="ext-tts-tab-openai_tts" onclick="switchExtTtsTab('openai_tts')">OpenAI / Relay TTS</button>
+            </div>
+
+            <div id="ext-tts-pane-edge">
+              <div class="two-col">
+                <div>
+                  <label class="fld" for="tts-edge-voice">Giọng Microsoft Neural (không cần API Key)</label>
+                  <select id="tts-edge-voice">
+                    <option value="vi-VN-HoaiMyNeural">Hoài My — Nữ Việt (Microsoft Neural · 0đ)</option>
+                    <option value="vi-VN-NamMinhNeural">Nam Minh — Nam Việt (Microsoft Neural · 0đ)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="fld" for="tts-edge-speed">Tốc độ nói (0.75 – 1.35x)</label>
+                  <input id="tts-edge-speed" type="number" min="0.75" max="1.35" step="0.05" value="1.0" />
+                </div>
+              </div>
+              <div class="hint" style="margin-top:0;">Chạy online 0 đồng qua Microsoft Edge Neural, tự chuẩn hóa về 16 kHz -14 LUFS cho MC nhép miệng.</div>
+            </div>
+
+            <div id="ext-tts-pane-minimax" class="hidden">
+              <div class="two-col">
+                <div>
+                  <label class="fld" for="tts-mm-key">MiniMax API Key (Bearer)</label>
+                  <div class="key-row" style="margin-bottom:4px;">
+                    <input id="tts-mm-key" type="password" placeholder="Dán API Key MiniMax (trống = giữ cũ)" autocomplete="off" />
+                    <button type="button" class="btn sm" onclick="toggleKeyVis('tts-mm-key', this)">Hiện</button>
+                  </div>
+                  <div class="hint" id="tts-mm-key-hint">Chưa lưu API Key MiniMax.</div>
+                </div>
+                <div>
+                  <label class="fld" for="tts-mm-base">Base URL</label>
+                  <input id="tts-mm-base" value="https://api.minimax.io" placeholder="https://api.minimax.io" />
+                </div>
+              </div>
+              <div class="three-col">
+                <div>
+                  <label class="fld" for="tts-mm-model">Model MiniMax</label>
+                  <select id="tts-mm-model">
+                    <option value="speech-02-turbo">speech-02-turbo (nhanh cho live)</option>
+                    <option value="speech-02-hd">speech-02-hd (chất lượng cao)</option>
+                    <option value="speech-2.5-turbo-preview">speech-2.5-turbo-preview</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="fld" for="tts-mm-voice">Voice ID MiniMax</label>
+                  <input id="tts-mm-voice" value="Vietnamese_female_1_v1" placeholder="Vietnamese_female_1_v1" />
+                </div>
+                <div>
+                  <label class="fld" for="tts-mm-speed">Tốc độ / Pitch</label>
+                  <div class="two-col" style="gap:6px;">
+                    <input id="tts-mm-speed" type="number" min="0.7" max="1.35" step="0.05" value="1.0" title="Tốc độ" />
+                    <input id="tts-mm-pitch" type="number" min="-12" max="12" step="1" value="0" title="Pitch (-12..12)" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="ext-tts-pane-vbee" class="hidden">
+              <div class="two-col">
+                <div>
+                  <label class="fld" for="tts-vbee-key">Vbee Bearer Token</label>
+                  <div class="key-row" style="margin-bottom:4px;">
+                    <input id="tts-vbee-key" type="password" placeholder="Dán Token Vbee (trống = giữ cũ)" autocomplete="off" />
+                    <button type="button" class="btn sm" onclick="toggleKeyVis('tts-vbee-key', this)">Hiện</button>
+                  </div>
+                  <div class="hint" id="tts-vbee-key-hint">Chưa lưu Token Vbee.</div>
+                </div>
+                <div>
+                  <label class="fld" for="tts-vbee-appid">Vbee App-Id</label>
+                  <input id="tts-vbee-appid" placeholder="VD: 12345678-abcd-..." />
+                </div>
+              </div>
+              <div class="three-col">
+                <div>
+                  <label class="fld" for="tts-vbee-voice">Mã giọng Vbee (Voice Code)</label>
+                  <input id="tts-vbee-voice" list="vbee-voice-list" value="hn_female_ngochuyen_full_48k-fhg" placeholder="hn_female_ngochuyen_full_48k-fhg" />
+                  <datalist id="vbee-voice-list">
+                    <option value="hn_female_ngochuyen_full_48k-fhg">Ngọc Huyền — Nữ Hà Nội</option>
+                    <option value="hn_female_maiphuong_vdts_48k-fhg">Mai Phương — Nữ Hà Nội</option>
+                    <option value="sg_female_lantrinh_vdts_48k-fhg">Lan Trinh — Nữ Sài Gòn</option>
+                  </datalist>
+                </div>
+                <div>
+                  <label class="fld" for="tts-vbee-endpoint">Endpoint API</label>
+                  <input id="tts-vbee-endpoint" value="https://vbee.vn/api/v1/tts" />
+                </div>
+                <div>
+                  <label class="fld" for="tts-vbee-speed">Tốc độ nói</label>
+                  <input id="tts-vbee-speed" type="number" min="0.7" max="1.35" step="0.05" value="1.0" />
+                </div>
+              </div>
+            </div>
+
+            <div id="ext-tts-pane-openai_tts" class="hidden">
+              <div class="two-col">
+                <div>
+                  <label class="fld" for="tts-oa-key">OpenAI / Relay API Key</label>
+                  <div class="key-row" style="margin-bottom:4px;">
+                    <input id="tts-oa-key" type="password" placeholder="sk-... (trống = giữ cũ)" autocomplete="off" />
+                    <button type="button" class="btn sm" onclick="toggleKeyVis('tts-oa-key', this)">Hiện</button>
+                  </div>
+                  <div class="hint" id="tts-oa-key-hint">Chưa lưu API Key OpenAI TTS.</div>
+                </div>
+                <div>
+                  <label class="fld" for="tts-oa-base">Base URL (OpenAI hoặc Relay chuẩn /audio/speech)</label>
+                  <input id="tts-oa-base" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1" />
+                </div>
+              </div>
+              <div class="three-col">
+                <div>
+                  <label class="fld" for="tts-oa-model">Model TTS</label>
+                  <input id="tts-oa-model" list="oa-tts-models" value="gpt-4o-mini-tts" />
+                  <datalist id="oa-tts-models">
+                    <option value="gpt-4o-mini-tts"></option>
+                    <option value="tts-1"></option>
+                    <option value="tts-1-hd"></option>
+                  </datalist>
+                </div>
+                <div>
+                  <label class="fld" for="tts-oa-voice">Voice ID (nova, alloy, shimmer...)</label>
+                  <input id="tts-oa-voice" value="nova" placeholder="nova" />
+                </div>
+                <div>
+                  <label class="fld" for="tts-oa-speed">Tốc độ nói</label>
+                  <input id="tts-oa-speed" type="number" min="0.7" max="1.35" step="0.05" value="1.0" />
+                </div>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top:8px;">
+              <button type="button" class="btn sky sm" onclick="previewExtTts()">Nghe thử hãng đang chọn</button>
+              <button type="button" class="btn solid-mint sm" onclick="saveExtTts(true)">Lưu &amp; Kích hoạt hãng này</button>
+              <button type="button" class="btn sm" onclick="saveExtTts(false)">Chỉ lưu thông số</button>
+              <button type="button" class="btn rose sm" onclick="clearExtTtsKey()">Xóa key hãng này</button>
+            </div>
+            <audio id="ext-tts-player" controls></audio>
+          </div>
         </div>
         <div id="vtab-motion" class="hidden">
           <div class="card">
@@ -1687,6 +1840,7 @@
                   <option value="deepseek">DeepSeek (rẻ nhất, có Prefix Cache)</option>
                   <option value="gemini">Gemini (Flash-Lite — nhanh đều)</option>
                   <option value="openai">OpenAI (GPT-4o-mini)</option>
+                  <option value="claude">Anthropic Claude (Haiku / Sonnet — chính thống)</option>
                 </select>
                 <label class="fld" for="ai-primary-key">API Key (bỏ qua nếu dùng API tùy chỉnh)</label>
                 <div class="key-row">
@@ -1711,6 +1865,7 @@
                   <option value="gemini">Gemini (Flash-Lite)</option>
                   <option value="deepseek">DeepSeek</option>
                   <option value="openai">OpenAI (GPT-4o-mini)</option>
+                  <option value="claude">Anthropic Claude (Haiku / Sonnet — chính thống)</option>
                 </select>
                 <label class="fld" for="ai-fb-key">API Key (bỏ qua nếu dùng API tùy chỉnh)</label>
                 <div class="key-row">
@@ -1783,6 +1938,50 @@
             </div>
           </div>
         </div>
+
+          <!-- MCP SERVER CARD -->
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2 class="card-title lavender">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                Kết Nối MCP Server (Claude Desktop · Gemini · ChatGPT · Antigravity)
+              </h2>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="badge llm" id="mcp-tools-badge">10 công cụ MCP</span>
+                <label class="switch" title="Bật/tắt cổng MCP Server">
+                  <input type="checkbox" id="mcp-enabled" checked />
+                  <span class="track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="bento-2">
+              <div class="sub-box" style="margin:0;">
+                <label class="fld" for="mcp-http-url">Cổng HTTP MCP (JSON-RPC 2.0 cho ChatGPT / Client từ xa)</label>
+                <div class="key-row" style="margin-bottom:8px;">
+                  <input id="mcp-http-url" readonly value="http://127.0.0.1:8090/mcp" style="font-family:var(--font-mono);font-size:11.5px;" />
+                  <button type="button" class="btn sky sm" onclick="copyTextValue('mcp-http-url', 'Đã copy link HTTP MCP!')">Copy</button>
+                </div>
+                <label class="fld" for="mcp-token">MCP Bearer Token (tùy chọn — để trống nếu chỉ chạy localhost)</label>
+                <div class="key-row" style="margin-bottom:4px;">
+                  <input id="mcp-token" type="password" placeholder="Nhập token bảo vệ (trống = giữ cũ)" autocomplete="off" />
+                  <button type="button" class="btn sm" onclick="toggleKeyVis('mcp-token', this)">Hiện</button>
+                  <button type="button" class="btn sm rose hidden" id="mcp-clear-token-btn" onclick="saveMcpConfig(true)">Xóa</button>
+                </div>
+                <div class="hint" id="mcp-token-hint">Đang mở tự do trên localhost (chưa đặt token).</div>
+                <div class="btn-row" style="margin-top:8px;">
+                  <button type="button" class="btn solid-mint sm" onclick="saveMcpConfig(false)">Lưu cài đặt MCP</button>
+                  <button type="button" class="btn sm" onclick="loadMcpConfig()">Làm mới cấu hình</button>
+                </div>
+              </div>
+              <div class="sub-box" style="margin:0;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+                  <label class="fld" for="mcp-stdio-json" style="margin:0;">Đoạn JSON gắn vào Claude Desktop / Gemini CLI / Cursor (stdio)</label>
+                  <button type="button" class="btn sky sm" onclick="copyTextValue('mcp-stdio-json', 'Đã copy JSON cấu hình MCP!')">Copy JSON</button>
+                </div>
+                <textarea id="mcp-stdio-json" readonly rows="8" style="font-family:var(--font-mono);font-size:11px;margin:0;"></textarea>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div id="stab-ops" class="hidden">
@@ -1949,7 +2148,7 @@
       });
       if (target === "data") { loadCatalog(); loadFaq(); loadSongs(); loadCompliance(); }
       if (target === "voice") { loadVoices(); loadBudget(); loadAudioFx(); loadMotionPool(); }
-      if (target === "settings") { loadLiveReaders(); loadShopeeConfig(); loadLlmConfig(); loadWatchdog(); loadBudget(); loadHardwareProfile(); }
+      if (target === "settings") { loadLiveReaders(); loadShopeeConfig(); loadLlmConfig(); loadMcpConfig(); loadWatchdog(); loadBudget(); loadHardwareProfile(); }
     }
 
     function showLiveCmdTab(tab) {
@@ -1985,7 +2184,7 @@
         document.getElementById("stab-" + t + "-btn").classList.toggle("active", t === name);
       });
       if (name === "connect") { loadLiveReaders(); loadShopeeConfig(); }
-      if (name === "ai") loadLlmConfig();
+      if (name === "ai") { loadLlmConfig(); loadMcpConfig(); }
       if (name === "ops") { loadWatchdog(); loadBudget(); loadHardwareProfile(); }
     }
 
@@ -2333,7 +2532,9 @@
         const activeSrc = data.active_source || "";
         document.getElementById("voice-engine-pill").textContent = `Đang dùng: ${activeSrc}`;
         document.getElementById("top-voice-badge").textContent = `Giọng: ${activeSrc}`;
-        document.getElementById("side-voice-tag").textContent = engine === "elevenlabs" ? "EL" : "VN";
+        const tagMap = { elevenlabs: "EL", minimax: "MM", vbee: "VB", openai_tts: "OA", edge: "EG", vieneu: "VN" };
+        document.getElementById("side-voice-tag").textContent = tagMap[engine] || "VN";
+        loadExtTtsProviders(engine, data.providers);
 
         const el = data.elevenlabs || {};
         currentElData = el;
@@ -2376,6 +2577,199 @@
         else if (activeSrc.startsWith("custom:")) sel.value = "custom::" + activeSrc.slice(7);
         else if (data.active_voice) sel.value = "preset::" + data.active_voice;
       } catch (e) {}
+    }
+
+    let currentExtTts = "edge";
+    function switchExtTtsTab(prov) {
+      currentExtTts = ["edge", "minimax", "vbee", "openai_tts"].includes(prov) ? prov : "edge";
+      ["edge", "minimax", "vbee", "openai_tts"].forEach(p => {
+        const b = document.getElementById("ext-tts-tab-" + p);
+        const pane = document.getElementById("ext-tts-pane-" + p);
+        if (b) b.classList.toggle("active", p === currentExtTts);
+        if (pane) pane.classList.toggle("hidden", p !== currentExtTts);
+      });
+    }
+    async function loadExtTtsProviders(activeEngine, preloaded) {
+      try {
+        let pMap = preloaded;
+        let eng = activeEngine;
+        if (!pMap) {
+          const res = await fetch("/api/voices/providers");
+          if (!res.ok) return;
+          const d = await res.json();
+          pMap = d.providers || {};
+          eng = d.engine || eng;
+        }
+        const badge = document.getElementById("ext-tts-active-badge");
+        if (badge) {
+          if (["edge", "minimax", "vbee", "openai_tts"].includes(eng)) {
+            badge.className = "badge mint";
+            badge.textContent = `Đang kích hoạt: ${eng.toUpperCase()}`;
+          } else {
+            badge.className = "badge guard";
+            badge.textContent = "Tự động fallback VieNeu khi lỗi mạng";
+          }
+        }
+        if (pMap.edge && !window._extTtsSynced) {
+          document.getElementById("tts-edge-voice").value = pMap.edge.voice_id || "vi-VN-HoaiMyNeural";
+          document.getElementById("tts-edge-speed").value = pMap.edge.speed ?? 1.0;
+        }
+        if (pMap.minimax) {
+          document.getElementById("tts-mm-key-hint").textContent = pMap.minimax.has_key
+            ? `Đã lưu key: ${pMap.minimax.api_key_masked} (trống = giữ cũ)` : "Chưa lưu API Key MiniMax.";
+          if (!window._extTtsSynced) {
+            document.getElementById("tts-mm-base").value = pMap.minimax.base_url || "https://api.minimax.io";
+            document.getElementById("tts-mm-model").value = pMap.minimax.model || "speech-02-turbo";
+            document.getElementById("tts-mm-voice").value = pMap.minimax.voice_id || "Vietnamese_female_1_v1";
+            document.getElementById("tts-mm-speed").value = pMap.minimax.speed ?? 1.0;
+            document.getElementById("tts-mm-pitch").value = pMap.minimax.pitch ?? 0;
+          }
+        }
+        if (pMap.vbee) {
+          document.getElementById("tts-vbee-key-hint").textContent = pMap.vbee.has_key
+            ? `Đã lưu token: ${pMap.vbee.api_key_masked} (trống = giữ cũ)` : "Chưa lưu Token Vbee.";
+          if (!window._extTtsSynced) {
+            document.getElementById("tts-vbee-appid").value = pMap.vbee.app_id || "";
+            document.getElementById("tts-vbee-voice").value = pMap.vbee.voice_id || "hn_female_ngochuyen_full_48k-fhg";
+            document.getElementById("tts-vbee-endpoint").value = pMap.vbee.endpoint || "https://vbee.vn/api/v1/tts";
+            document.getElementById("tts-vbee-speed").value = pMap.vbee.speed ?? 1.0;
+          }
+        }
+        if (pMap.openai_tts) {
+          document.getElementById("tts-oa-key-hint").textContent = pMap.openai_tts.has_key
+            ? `Đã lưu key: ${pMap.openai_tts.api_key_masked} (trống = giữ cũ)` : "Chưa lưu API Key OpenAI TTS.";
+          if (!window._extTtsSynced) {
+            document.getElementById("tts-oa-base").value = pMap.openai_tts.base_url || "https://api.openai.com/v1";
+            document.getElementById("tts-oa-model").value = pMap.openai_tts.model || "gpt-4o-mini-tts";
+            document.getElementById("tts-oa-voice").value = pMap.openai_tts.voice_id || "nova";
+            document.getElementById("tts-oa-speed").value = pMap.openai_tts.speed ?? 1.0;
+          }
+        }
+        window._extTtsSynced = true;
+      } catch (e) {}
+    }
+    function _collectExtTtsPayload(activate, clearKey = false) {
+      const p = currentExtTts;
+      if (p === "edge") {
+        const sel = document.getElementById("tts-edge-voice");
+        return {
+          provider: "edge", activate,
+          voice_id: sel.value,
+          voice_name: sel.options[sel.selectedIndex]?.text || sel.value,
+          speed: Number(document.getElementById("tts-edge-speed").value || 1.0),
+        };
+      }
+      if (p === "minimax") {
+        return {
+          provider: "minimax", activate, clear_api_key: clearKey,
+          api_key: document.getElementById("tts-mm-key").value.trim(),
+          base_url: document.getElementById("tts-mm-base").value.trim(),
+          model: document.getElementById("tts-mm-model").value,
+          voice_id: document.getElementById("tts-mm-voice").value.trim(),
+          voice_name: document.getElementById("tts-mm-voice").value.trim(),
+          speed: Number(document.getElementById("tts-mm-speed").value || 1.0),
+          pitch: Number(document.getElementById("tts-mm-pitch").value || 0),
+        };
+      }
+      if (p === "vbee") {
+        return {
+          provider: "vbee", activate, clear_api_key: clearKey,
+          api_key: document.getElementById("tts-vbee-key").value.trim(),
+          app_id: document.getElementById("tts-vbee-appid").value.trim(),
+          endpoint: document.getElementById("tts-vbee-endpoint").value.trim(),
+          voice_id: document.getElementById("tts-vbee-voice").value.trim(),
+          voice_name: document.getElementById("tts-vbee-voice").value.trim(),
+          speed: Number(document.getElementById("tts-vbee-speed").value || 1.0),
+        };
+      }
+      return {
+        provider: "openai_tts", activate, clear_api_key: clearKey,
+        api_key: document.getElementById("tts-oa-key").value.trim(),
+        base_url: document.getElementById("tts-oa-base").value.trim(),
+        model: document.getElementById("tts-oa-model").value.trim(),
+        voice_id: document.getElementById("tts-oa-voice").value.trim(),
+        voice_name: document.getElementById("tts-oa-voice").value.trim(),
+        speed: Number(document.getElementById("tts-oa-speed").value || 1.0),
+      };
+    }
+    async function saveExtTts(activate) {
+      const payload = _collectExtTtsPayload(!!activate, false);
+      const res = await fetch("/api/voices/provider", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!res.ok) { toast("Lỗi lưu hãng giọng: " + (data.detail || ""), "err"); return; }
+      ["tts-mm-key", "tts-vbee-key", "tts-oa-key"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      window._extTtsSynced = false;
+      toast(activate ? `Đã kích hoạt giọng: ${data.active_source}` : `Đã lưu cấu hình ${payload.provider}!`);
+      loadVoices();
+    }
+    async function clearExtTtsKey() {
+      if (currentExtTts === "edge") { toast("Edge-TTS miễn phí, không dùng API Key.", "warn"); return; }
+      const payload = _collectExtTtsPayload(false, true);
+      const res = await fetch("/api/voices/provider", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi xóa key", "err"); return; }
+      window._extTtsSynced = false;
+      toast(`Đã xóa key của ${currentExtTts}!`);
+      loadVoices();
+    }
+    async function previewExtTts() {
+      const p = _collectExtTtsPayload(false, false);
+      const payload = {
+        mode: p.provider,
+        voice: p.voice_id || "",
+        api_key: p.api_key || "",
+        app_id: p.app_id || "",
+        base_url: p.base_url || "",
+        endpoint: p.endpoint || "",
+        model: p.model || "",
+        speed: p.speed,
+        pitch: p.pitch,
+        tone: document.getElementById("voice-preview-tone")?.value || "shopee_mc",
+        text: document.getElementById("voice-preview-text").value.trim(),
+      };
+      toast(`Đang tạo bản nghe thử (${p.provider})...`);
+      const res = await fetch("/api/voices/preview", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi nghe thử: " + await res.text(), "err"); return; }
+      const blob = await res.blob();
+      const player = document.getElementById("ext-tts-player");
+      if (window._lastExtTtsUrl) URL.revokeObjectURL(window._lastExtTtsUrl);
+      window._lastExtTtsUrl = URL.createObjectURL(blob);
+      player.src = window._lastExtTtsUrl;
+      player.play().catch(() => {});
+      toast(`Đang phát thử giọng ${p.provider}!`);
+    }
+
+    async function copyTextValue(elId, okMsg) {
+      const el = document.getElementById(elId);
+      const txt = el ? (el.value || el.textContent || "") : "";
+      try { await navigator.clipboard.writeText(txt); toast(okMsg || "Đã copy!"); }
+      catch (e) { toast("Không copy tự động được — hãy bôi đen copy thủ công.", "warn"); }
+    }
+    async function loadMcpConfig() {
+      try {
+        const res = await fetch("/api/mcp/config");
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById("mcp-enabled").checked = d.enabled !== false;
+        document.getElementById("mcp-http-url").value = d.http_endpoint || `${location.origin}/mcp`;
+        document.getElementById("mcp-tools-badge").textContent = `${d.tools_count || 10} công cụ MCP`;
+        document.getElementById("mcp-token-hint").textContent = d.has_token
+          ? `Đã bật bảo vệ Bearer Token: ${d.token_masked}`
+          : "Đang mở tự do trên localhost (chưa đặt token).";
+        document.getElementById("mcp-clear-token-btn").classList.toggle("hidden", !d.has_token);
+        document.getElementById("mcp-stdio-json").value = JSON.stringify(d.stdio_config || {}, null, 2);
+      } catch (e) {}
+    }
+    async function saveMcpConfig(clearToken) {
+      const payload = {
+        enabled: document.getElementById("mcp-enabled").checked,
+        token: document.getElementById("mcp-token").value.trim(),
+        clear_token: !!clearToken,
+      };
+      const res = await fetch("/api/mcp/config", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      if (!res.ok) { toast("Lỗi lưu cài đặt MCP", "err"); return; }
+      document.getElementById("mcp-token").value = "";
+      toast(clearToken ? "Đã xóa MCP Token." : "Đã lưu cài đặt MCP Server!");
+      loadMcpConfig();
     }
 
     async function fetchElVoices() {
@@ -2713,6 +3107,7 @@
         ["deepseek", "DeepSeek (rẻ nhất, Prefix Cache)"],
         ["gemini", "Gemini (Flash-Lite — nhanh đều)"],
         ["openai", "OpenAI (GPT-4o-mini)"],
+        ["claude", "Anthropic Claude (Haiku / Sonnet — chính thống)"],
       ];
       ["ai-primary-provider", "ai-fb-provider"].forEach((id, i) => {
         const sel = document.getElementById(id);

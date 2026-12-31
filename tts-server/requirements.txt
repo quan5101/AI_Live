@@ -8,3 +8,4 @@ scipy>=1.13.0
 soundfile>=0.12.1
 onnxruntime>=1.19.0
 vieneu>=3.0.0
+edge-tts>=7.0.0

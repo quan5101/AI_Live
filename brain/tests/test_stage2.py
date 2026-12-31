@@ -1391,3 +1391,189 @@ def test_hardware_profiler_tiers_and_api(tmp_path: Path, monkeypatch):
     assert r_hw.status_code == 200
     assert r_hw.json()["ok"] is True
     assert "tier" in r_hw.json()["profile"]
+
+
+def test_claude_builtin_mcp_server_and_multi_tts_providers(tmp_path: Path, monkeypatch):
+    import importlib.util
+    import io
+    import json
+    import sys
+    import types
+    import wave
+    from fastapi.testclient import TestClient
+    import server as brain_server
+    from mcp_server import MCP_TOOLS, handle_mcp_jsonrpc
+
+    # 1) Official Anthropic Claude built-in LLM runtime resolution
+    data_dir = tmp_path / "mcp_data"
+    data_dir.mkdir()
+    engine = QAEngine(
+        data_dir=data_dir,
+        unanswered_csv=tmp_path / "un.csv",
+        llm_provider="claude",
+        llm_api_key="sk-ant-test-key",
+    )
+    engine.upsert_catalog({"code": "S16", "name": "Phi Lý Trí", "price": 169000, "promo_price": 119000})
+    assert "claude" in engine.all_valid_provider_ids()
+    rt = engine._resolve_provider_runtime("claude", engine.llm_api_key, "")
+    assert rt is not None
+    assert rt["base_url"] == "https://api.anthropic.com/v1"
+    assert rt["protocol"] == "anthropic_messages"
+    assert rt["model"] == "claude-haiku-4-5"
+    assert rt["api_key"] == "sk-ant-test-key"
+
+    # 2) MCP JSON-RPC 2.0 HTTP endpoint + Bearer Token guard + 10 tools
+    monkeypatch.setattr(brain_server, "qa_engine", engine)
+    monkeypatch.setattr(brain_server, "DRY_RUN", True)
+    client = TestClient(brain_server.app)
+
+    r_cfg = client.get("/api/mcp/config")
+    assert r_cfg.status_code == 200
+    assert r_cfg.json()["tools_count"] == 10
+    assert len(MCP_TOOLS) == 10
+    assert "alpha-books-ai-live" in r_cfg.json()["stdio_config"]["mcpServers"]
+
+    r_init = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    assert r_init.status_code == 200
+    assert r_init.json()["result"]["serverInfo"]["name"] == "alpha-books-ai-live"
+
+    r_list = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    assert r_list.status_code == 200
+    assert len(r_list.json()["result"]["tools"]) == 10
+
+    r_search = client.post("/mcp", json={
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {"name": "search_books", "arguments": {"query": "S16"}},
+    })
+    assert r_search.status_code == 200
+    payload_txt = r_search.json()["result"]["content"][0]["text"]
+    assert "Phi Lý Trí" in payload_txt
+
+    r_pin = client.post("/mcp", json={
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {"name": "pin_flash_sale", "arguments": {"sku": "S16", "duration_sec": 180}},
+    })
+    assert r_pin.status_code == 200
+    assert "S16" in r_pin.json()["result"]["content"][0]["text"]
+
+    r_sw = client.post("/mcp", json={
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tools/call",
+        "params": {"name": "switch_tts_provider", "arguments": {"provider": "edge", "voice_id": "vi-VN-HoaiMyNeural"}},
+    })
+    assert r_sw.status_code == 200
+    assert "edge" in r_sw.json()["result"]["content"][0]["text"]
+
+    # Enable Bearer token -> reject unauthorized, accept matching header
+    r_tok = client.post("/api/mcp/config", json={"enabled": True, "token": "mcp-secret-token-888"})
+    assert r_tok.status_code == 200 and r_tok.json()["has_token"] is True
+    assert client.post("/mcp", json={"jsonrpc": "2.0", "id": 6, "method": "ping"}).status_code == 401
+    r_ok = client.post(
+        "/mcp",
+        headers={"Authorization": "Bearer mcp-secret-token-888"},
+        json={"jsonrpc": "2.0", "id": 6, "method": "ping"},
+    )
+    assert r_ok.status_code == 200 and r_ok.json()["result"] == {}
+
+    # 3) Brain Multi-TTS proxy endpoints + tts-server syntax check (+ direct adapter tests when numpy is available)
+    r_vp = client.get("/api/voices/providers")
+    assert r_vp.status_code == 200
+    vp_provs = r_vp.json()["providers"]
+    for p_name in ("edge", "minimax", "vbee", "openai_tts"):
+        assert p_name in vp_provs
+
+    for p_name, vid in (("edge", "vi-VN-HoaiMyNeural"), ("minimax", "Vietnamese_female_1_v1"), ("vbee", "hn_female_ngochuyen_full_48k-fhg"), ("openai_tts", "nova")):
+        r_sv = client.post("/api/voices/provider", json={"provider": p_name, "activate": True, "voice_id": vid})
+        assert r_sv.status_code == 200 and r_sv.json()["engine"] == p_name
+        r_pv = client.post("/api/voices/preview", json={"mode": p_name, "voice": vid, "text": "Xin chào"})
+        assert r_pv.status_code == 200 and r_pv.headers["content-type"].startswith("audio/wav")
+
+    tts_path = BRAIN_DIR.parent / "tts-server" / "server.py"
+    compile(tts_path.read_text(encoding="utf-8"), str(tts_path), "exec")
+
+    if importlib.util.find_spec("numpy") and importlib.util.find_spec("soundfile") and importlib.util.find_spec("scipy"):
+        fake_vieneu_mod = types.ModuleType("vieneu")
+        fake_vieneu_mod.Vieneu = object
+        monkeypatch.setitem(sys.modules, "vieneu", fake_vieneu_mod)
+
+        spec = importlib.util.spec_from_file_location("tts_multi_test_mod", tts_path)
+        tts_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tts_mod)
+        monkeypatch.setattr(tts_mod, "VOICE_CONFIG_PATH", tmp_path / "voice_config.json")
+        monkeypatch.setattr(tts_mod, "LOG_DIR", tmp_path / "tts_logs")
+        tts_mod._audio_fx_cfg["loudnorm_enabled"] = False
+
+        raw_pcm = b"\x10\x01\xf0\xfe" * 80
+        wav_buf = io.BytesIO()
+        with wave.open(wav_buf, "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(16000)
+            wf.writeframes(raw_pcm)
+        wav_bytes = wav_buf.getvalue()
+
+        class _FakeResp:
+            def __init__(self, status_code=200, content=b"", json_data=None, ctype="application/json"):
+                self.status_code = status_code
+                self.content = content
+                self._json = json_data
+                self.headers = {"content-type": ctype}
+                self.text = json.dumps(json_data) if json_data is not None else ""
+
+            def json(self):
+                return self._json
+
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    raise RuntimeError(f"HTTP {self.status_code}")
+
+        class _FakeClient:
+            def __init__(self, *a, **kw):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def post(self, url, **kw):
+                if "t2a_v2" in url:
+                    return _FakeResp(json_data={"base_resp": {"status_code": 0}, "data": {"audio": raw_pcm.hex()}})
+                if "vbee" in url:
+                    return _FakeResp(json_data={"result": {"audio_link": "https://cdn.vbee.test/out.wav"}})
+                if "audio/speech" in url:
+                    return _FakeResp(content=wav_bytes, ctype="audio/wav")
+                return _FakeResp(status_code=404)
+
+            def get(self, url, **kw):
+                if "cdn.vbee.test" in url:
+                    return _FakeResp(content=wav_bytes, ctype="audio/wav")
+                return _FakeResp(status_code=404)
+
+        monkeypatch.setattr(tts_mod.httpx, "Client", _FakeClient)
+        assert len(tts_mod._minimax_pcm_bytes("Xin chào", {"api_key": "mm-key", "voice_id": "v1", "model": "speech-02-turbo"})) == len(raw_pcm)
+        assert len(tts_mod._vbee_pcm_bytes("Xin chào", {"api_key": "vb-key", "app_id": "app1", "voice_id": "hn1"})) == len(raw_pcm)
+        assert len(tts_mod._openai_tts_pcm_bytes("Xin chào", {"api_key": "oa-key", "voice_id": "nova", "model": "gpt-4o-mini-tts"})) == len(raw_pcm)
+
+        tts_client = TestClient(tts_mod.app)
+        r_save = tts_client.post("/voice/provider", json={
+            "provider": "minimax",
+            "activate": True,
+            "api_key": "mm-super-secret-999",
+            "voice_id": "Vietnamese_female_1_v1",
+            "model": "speech-02-turbo",
+        })
+        assert r_save.status_code == 200 and r_save.json()["engine"] == "minimax"
+        assert tts_mod._effective_engine() == "minimax"
+        r_get = tts_client.get("/voice/providers")
+        assert r_get.status_code == 200 and r_get.json()["providers"]["minimax"]["has_key"] is True
+        assert "super-secret" not in r_get.json()["providers"]["minimax"]["api_key_masked"]
+
+        r_edge = tts_client.post("/voice/provider", json={"provider": "edge", "activate": True, "voice_id": "vi-VN-HoaiMyNeural"})
+        assert r_edge.status_code == 200 and tts_mod._effective_engine() == "edge"

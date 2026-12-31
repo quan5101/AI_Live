@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
@@ -44,6 +44,7 @@ from qa_engine import _DEFAULT_MODELS, CommentFilter, QAEngine, mask_secret  # n
 from shopee_reader import ShopeeOpenAPIClient, ShopeePlaywrightReader, ShopeeShopClient, TikTokLiveReader  # noqa: E402
 from watchdog import TelegramNotifier, collect_health  # noqa: E402
 from hardware_profile import apply_hardware_profile, detect_hardware, select_hardware_profile  # noqa: E402
+from mcp_server import MCP_TOOLS, handle_mcp_jsonrpc  # noqa: E402
 
 DATA_DIR = Path(os.getenv("BRAIN_DATA_DIR", str(ROOT_DIR / "data")))
 ENV_PATH = Path(os.getenv("BRAIN_ENV_FILE", str(ROOT_DIR / ".env")))
@@ -1377,12 +1378,38 @@ class VoicePreviewInput(BaseModel):
     mode: str = "preset"
     text: str = ""
     api_key: str = ""
+    app_id: str = ""
+    base_url: str = ""
+    endpoint: str = ""
     model_id: str = ""
+    model: str = ""
     stability: float | None = None
     similarity_boost: float | None = None
     style: float | None = None
     speed: float | None = None
+    pitch: int | None = None
     tone: str = ""
+
+
+class VoiceProviderConfigInput(BaseModel):
+    provider: str
+    activate: bool = True
+    api_key: str = ""
+    clear_api_key: bool = False
+    app_id: str = ""
+    base_url: str = ""
+    endpoint: str = ""
+    model: str = ""
+    voice_id: str = ""
+    voice_name: str = ""
+    speed: float = 1.0
+    pitch: int = 0
+
+
+class McpConfigInput(BaseModel):
+    enabled: bool = True
+    token: str = ""
+    clear_token: bool = False
 
 
 class ElevenLabsConfigInput(BaseModel):
@@ -2909,6 +2936,196 @@ async def list_voices() -> dict[str, Any]:
             return data
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Không kết nối được VieNeu-TTS (:8080): {exc}") from exc
+
+
+@app.get("/api/voices/providers")
+async def get_voice_providers_proxy() -> dict[str, Any]:
+    if DRY_RUN:
+        return {
+            "engine": "vieneu",
+            "available_engines": ["vieneu", "edge", "elevenlabs", "minimax", "vbee", "openai_tts"],
+            "active_source": "preset:Trúc Ly",
+            "providers": {
+                "edge": {"voice_id": "vi-VN-HoaiMyNeural", "voice_name": "Hoài My", "speed": 1.0, "has_key": False},
+                "minimax": {"base_url": "https://api.minimax.io", "model": "speech-02-turbo", "voice_id": "Vietnamese_female_1_v1", "speed": 1.0, "pitch": 0, "has_key": False, "api_key_masked": ""},
+                "vbee": {"endpoint": "https://vbee.vn/api/v1/tts", "app_id": "", "voice_id": "hn_female_ngochuyen_full_48k-fhg", "speed": 1.0, "has_key": False, "api_key_masked": ""},
+                "openai_tts": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini-tts", "voice_id": "nova", "speed": 1.0, "has_key": False, "api_key_masked": ""},
+            },
+        }
+    try:
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            res = await client.get(f"{TTS_URL}/voice/providers")
+            res.raise_for_status()
+            return res.json()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Không lấy được cấu hình TTS providers (:8080): {exc}") from exc
+
+
+@app.post("/api/voices/provider")
+async def save_voice_provider_proxy(req: VoiceProviderConfigInput) -> dict[str, Any]:
+    if DRY_RUN:
+        return {
+            "ok": True,
+            "dry_run": True,
+            "engine": req.provider if req.activate else "vieneu",
+            "active_source": f"{req.provider}:{req.voice_name or req.voice_id or 'default'}",
+        }
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            res = await client.post(f"{TTS_URL}/voice/provider", json=req.model_dump())
+            if res.status_code >= 400:
+                raise HTTPException(status_code=res.status_code, detail=res.text)
+            return res.json()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Lỗi lưu cấu hình hãng giọng nói: {exc}") from exc
+
+
+def _load_mcp_cfg() -> dict[str, Any]:
+    path = qa_engine.data_dir / "mcp_config.json"
+    default = {"enabled": True, "token": ""}
+    if not path.exists():
+        return default
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return {"enabled": bool(data.get("enabled", True)), "token": str(data.get("token", "") or "").strip()}
+    except Exception:
+        pass
+    return default
+
+
+def _save_mcp_cfg(cfg: dict[str, Any]) -> None:
+    path = qa_engine.data_dir / "mcp_config.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+async def _execute_mcp_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
+    if name == "get_live_status":
+        st = status()
+        hw = detect_hardware(ROOT_DIR)
+        return {"services": st["services"], "runtime": st["runtime"], "hardware": select_hardware_profile(hw)}
+    if name == "search_books":
+        q = str(args.get("query", "") or "").strip()
+        if bool(args.get("deep_web")):
+            prof = await qa_engine.resolve_book_profile(url_or_query=q)
+            return {"ok": prof is not None, "book": prof}
+        sku_hit = qa_engine._find_product_by_sku(q)
+        if sku_hit:
+            return {"ok": True, "items": [sku_hit]}
+        return {"ok": True, "items": qa_engine.retrieve_products(q, top_k=5)}
+    if name == "speak_now":
+        txt = str(args.get("text", "") or "").strip()
+        if not txt:
+            raise ValueError("Thiếu nội dung text")
+        ok, push_st, hits = await _push_to_livetalking(txt, interrupt=bool(args.get("interrupt", False)), user="MCP AI")
+        return {"ok": ok, "push_status": push_st, "compliance_hits": hits}
+    if name == "review_book_deep":
+        req = SpotlightRequest(
+            sku=str(args.get("sku", "") or ""),
+            url_or_query=str(args.get("url_or_query", "") or ""),
+            interrupt=bool(args.get("interrupt", True)),
+        )
+        return await spotlight_start(req)
+    if name == "pin_flash_sale":
+        sku = str(args.get("sku", "") or "").strip().upper()
+        pin_res = pin_sku(PinSkuInput(sku=sku))
+        dur = int(args.get("duration_sec", 0) or 0)
+        if dur > 0:
+            update_flash_sale(FlashSaleInput(active=True, duration_sec=dur, sku=sku))
+        return {"ok": True, "pinned_sku": pin_res.get("pinned_sku", ""), "flash_sale": _flash_sale_snapshot()}
+    if name == "set_director_hint":
+        hint = str(args.get("hint", "") or "").strip()
+        _state["director_hint"] = hint
+        _save_studio_state()
+        if bool(args.get("regenerate_now", True)) and qa_engine.llm_enabled():
+            asyncio.create_task(_prefetch_director_block(force_clear=True))
+        return {"ok": True, "director_hint": hint}
+    if name == "switch_tts_provider":
+        prov = str(args.get("provider", "") or "").strip().lower()
+        vid = str(args.get("voice_id", "") or "").strip()
+        return await save_voice_provider_proxy(VoiceProviderConfigInput(provider=prov, voice_id=vid, activate=True))
+    if name == "get_recent_comments":
+        lim = max(1, min(30, int(args.get("limit", 12) or 12)))
+        return {"ok": True, "items": list(_history)[:lim]}
+    if name == "get_analytics":
+        return get_analytics()
+    if name == "sync_shopee_bag":
+        raw_items = args.get("items") or []
+        req = ShopeeBagSyncInput(
+            items=[ShopeeBagItemInput(**it) for it in raw_items if isinstance(it, dict) and it.get("name")],
+            source="mcp_client",
+            auto_pin=bool(args.get("auto_pin", True)),
+        )
+        return sync_shopee_bag(req)
+    raise ValueError(f"Unknown tool: {name}")
+
+
+@app.get("/api/mcp/config")
+def get_mcp_config() -> dict[str, Any]:
+    cfg = _load_mcp_cfg()
+    py_path = str((ROOT_DIR / "brain" / ".venv" / "Scripts" / "python.exe").resolve())
+    mcp_script = str((ROOT_DIR / "brain" / "mcp_server.py").resolve())
+    stdio_snippet = {
+        "mcpServers": {
+            "alpha-books-ai-live": {
+                "command": py_path,
+                "args": [mcp_script],
+                "env": {"BRAIN_URL": "http://127.0.0.1:8090"},
+            }
+        }
+    }
+    if cfg.get("token"):
+        stdio_snippet["mcpServers"]["alpha-books-ai-live"]["env"]["MCP_TOKEN"] = "<DAN_TOKEN_CUA_BAN>"
+    return {
+        "enabled": cfg["enabled"],
+        "has_token": bool(cfg["token"]),
+        "token_masked": _mask_key(cfg["token"]),
+        "http_endpoint": "http://127.0.0.1:8090/mcp",
+        "tools_count": len(MCP_TOOLS),
+        "tools": [{"name": t["name"], "description": t["description"]} for t in MCP_TOOLS],
+        "stdio_config": stdio_snippet,
+    }
+
+
+@app.post("/api/mcp/config")
+def save_mcp_config(req: McpConfigInput) -> dict[str, Any]:
+    cur = _load_mcp_cfg()
+    cur["enabled"] = bool(req.enabled)
+    if req.clear_token:
+        cur["token"] = ""
+    elif req.token.strip():
+        cur["token"] = req.token.strip()
+    _save_mcp_cfg(cur)
+    return {"ok": True, **get_mcp_config()}
+
+
+@app.post("/mcp")
+async def mcp_http_endpoint(request: Request) -> Response:
+    cfg = _load_mcp_cfg()
+    if not cfg.get("enabled", True):
+        raise HTTPException(status_code=503, detail="MCP Server đang tắt trong Cài đặt")
+    expected = cfg.get("token", "")
+    if expected:
+        auth = request.headers.get("authorization", "")
+        if auth != f"Bearer {expected}":
+            raise HTTPException(status_code=401, detail="Sai hoặc thiếu Bearer MCP Token")
+    try:
+        payload = await request.json()
+    except Exception:
+        return Response(
+            content=json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}),
+            media_type="application/json",
+            status_code=400,
+        )
+    resp = await handle_mcp_jsonrpc(payload, _execute_mcp_tool)
+    if resp is None:
+        return Response(status_code=204)
+    return Response(content=json.dumps(resp, ensure_ascii=False), media_type="application/json")
 
 
 @app.post("/api/voices/elevenlabs")

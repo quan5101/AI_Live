@@ -2,8 +2,8 @@
 
 Hệ thống MC Livestream AI chạy cục bộ (Windows) cho **Nhà sách Alpha Books**:
 - **Hình ảnh MC nhép môi thời gian thực** (LiveTalking + MuseTalk 1.5, Kho 10 clip chuyển động tự đảo mượt).
-- **Giọng đọc tiếng Việt** (VieNeu-TTS local 0 đồng + ElevenLabs API nữ miền Bắc, chuẩn âm lượng phát thanh `-14 LUFS`, Dynamic Emotion TTS).
-- **Bộ não AI & Kho dữ liệu** (67 sách Alpha Books + 93 kịch bản FAQ Whitelist Shopee + bóc nội dung sách sâu trên `shop.alphabooks.vn` + Review sâu 4 nhịp).
+- **Giọng đọc tiếng Việt (6 hãng tùy chọn):** **VieNeu-TTS** (local 0đ + Clone giọng), **Edge-TTS** (Microsoft Neural 0đ), **ElevenLabs** (nữ miền Bắc), **MiniMax Speech** (`speech-02-turbo`/`hd`/`2.5`), **Vbee AIVoice**, và **OpenAI-Compatible TTS** (`gpt-4o-mini-tts` / Relay). Toàn bộ tự chuẩn hóa `16 kHz -14 LUFS`, Dynamic Emotion TTS, tự lùi về VieNeu nếu API lỗi.
+- **Bộ não AI (5 hãng chính thống + Relay + MCP Server):** Hỗ trợ gắn trực tiếp **DeepSeek**, **Google Gemini**, **OpenAI**, **Anthropic Claude** (`claude-haiku-4-5`/`sonnet`) hoặc API Relay tùy chỉnh; đồng thời tích hợp **MCP Server chuẩn JSON-RPC 2.0** (`stdio` & `http://127.0.0.1:8090/mcp`, 10 công cụ điều khiển phiên live từ Claude Desktop / Gemini CLI / ChatGPT / Cursor).
 - **Kết nối gian hàng Shopee & TikTok** (Tiện ích Chrome đọc bình luận & Giỏ Live + cổng Shopee Open Platform API v2 + TikTokLive).
 - **Tự đọc thông số máy & tối ưu cấu hình** (tự chỉnh `batch_size`, `fps`, số clip MC theo đúng GPU/VRAM/RAM máy đang chạy).
 
@@ -53,6 +53,14 @@ Hệ thống MC Livestream AI chạy cục bộ (Windows) cho **Nhà sách Alpha
 
 ---
 
-## 5. Bảo mật
+## 5. Kết nối MCP Server (Điều khiển phiên live từ Claude / Gemini / ChatGPT)
 
-Mọi file bí mật (`.env`, `data/llm_providers.json`, `data/voice_config.json`, `data/shopee_api.json`) và toàn bộ thư mục nặng (`.venv/`, `livetalking/models/`, `livetalking/data/avatars/`, `mediamtx/mediamtx.exe`) đều đã bị chặn trong `.gitignore`. Không bao giờ commit API Key lên Git.
+Hệ thống mở sẵn cổng **MCP Server (JSON-RPC 2.0)** gồm **10 công cụ**: xem trạng thái live & phần cứng, tra sách/web sâu, cho MC nói ngay, chạy Review sâu 4 nhịp, ghim Flash Sale, đổi gợi ý đạo diễn, đổi hãng giọng đọc, xem bình luận/thống kê và đẩy giỏ hàng Shopee.
+- **Cổng HTTP:** `http://127.0.0.1:8090/mcp` *(tùy chọn bảo vệ bằng Bearer Token trong **Cài Đặt & Kết Nối → AI API & Hành vi**)*.
+- **Cổng `stdio` (Claude Desktop / Gemini CLI / Cursor / Antigravity):** Bấm nút **Copy JSON** ngay trong thẻ **Kết Nối MCP Server** trên giao diện web để dán thẳng vào file cấu hình MCP của nền tảng bạn dùng.
+
+---
+
+## 6. Bảo mật
+
+Mọi file bí mật (`.env`, `data/llm_providers.json`, `data/voice_config.json`, `data/shopee_api.json`, `data/mcp_config.json`) và toàn bộ thư mục nặng (`.venv/`, `livetalking/models/`, `livetalking/data/avatars/`, `mediamtx/mediamtx.exe`) đều đã bị chặn trong `.gitignore`. Không bao giờ commit API Key lên Git.

@@ -37,11 +37,13 @@ _DEFAULT_MODELS = {
     "deepseek": "deepseek-chat",
     "gemini": "gemini-2.5-flash-lite",
     "openai": "gpt-4o-mini",
+    "claude": "claude-haiku-4-5",
 }
 _BUILTIN_RUNTIME = {
     "deepseek": ("https://api.deepseek.com/v1", "openai_chat"),
     "openai": ("https://api.openai.com/v1", "openai_chat"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta", "gemini_generate"),
+    "claude": ("https://api.anthropic.com/v1", "anthropic_messages"),
 }
 _VALID_PROTOCOLS = {"openai_chat", "anthropic_messages", "gemini_generate"}
 _PROVIDER_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{1,39}$")
