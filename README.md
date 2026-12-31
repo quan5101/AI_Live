@@ -11,6 +11,7 @@ Hệ thống MC Livestream AI chạy cục bộ (Windows) cho **Nhà sách Alpha
 
 ## 1. Yêu cầu trên máy mới (Windows 10/11 64-bit)
 
+- **Kiểm tra nhanh trước khi tải về:** Gửi riêng file **`KiemTraCauHinhAILive.exe`** *(~40 KB, không cần cài Python)* cho máy kia bấm đúp để chấm điểm GPU/VRAM/RAM/ổ đĩa/công cụ phụ và copy báo cáo ngay.
 - **Bắt buộc:** Python **3.10 – 3.12** (khuyến nghị **Python 3.12**, tick *Add python.exe to PATH*), **Git**, **FFmpeg**, **OBS Studio**.
 - **GPU khuyến nghị:** Card NVIDIA hỗ trợ CUDA:
   - **Máy mạnh (RTX ≥ 12GB VRAM, RAM ≥ 24GB):** Tự bật `batch_size=16`, `25fps`, trọn **10/10 clip** cử chỉ MC.
