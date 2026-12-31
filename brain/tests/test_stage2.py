@@ -1577,3 +1577,92 @@ def test_claude_builtin_mcp_server_and_multi_tts_providers(tmp_path: Path, monke
 
         r_edge = tts_client.post("/voice/provider", json={"provider": "edge", "activate": True, "voice_id": "vi-VN-HoaiMyNeural"})
         assert r_edge.status_code == 200 and tts_mod._effective_engine() == "edge"
+
+
+def test_web_ai_director_bridge_queue_guardrails_and_timeout_fallback(tmp_path: Path, monkeypatch):
+    import json
+    from fastapi.testclient import TestClient
+    import server as brain_server
+
+    # 1) Extension manifest & scripts present and valid MV3
+    ext_dir = BRAIN_DIR.parent / "llm-web-bridge"
+    manifest = json.loads((ext_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["manifest_version"] == 3
+    hosts = " ".join(manifest["host_permissions"])
+    for domain in ("gemini.google.com", "chatgpt.com", "claude.ai", "chat.deepseek.com"):
+        assert domain in hosts
+    assert (ext_dir / "adapters.js").is_file() and (ext_dir / "content.js").is_file() and (ext_dir / "background.js").is_file()
+
+    # 2) Isolated engine (no API key!) in web_bridge mode
+    data_dir = tmp_path / "wb_data"
+    data_dir.mkdir()
+    engine = QAEngine(data_dir=data_dir, unanswered_csv=tmp_path / "un.csv", llm_provider="none", llm_api_key="")
+    engine.upsert_catalog({"code": "S01", "name": "Những Kẻ Xuất Chúng - Outliers", "price": 159000, "promo_price": 112000})
+    engine.upsert_catalog({"code": "S16", "name": "Phi Lý Trí", "price": 169000, "promo_price": 119000})
+
+    monkeypatch.setattr(brain_server, "qa_engine", engine)
+    monkeypatch.setattr(brain_server, "DRY_RUN", True)
+    monkeypatch.setattr(brain_server, "WEB_DIRECTOR_TIMEOUT_SEC", 2.0)
+    brain_server._director_queue.clear()
+    brain_server._state["director_prefetching"] = False
+    brain_server._state["pinned_sku"] = ""
+    brain_server._web_director_state.update({
+        "job": None, "event": None, "result": None, "last_poll_at": 0.0,
+        "last_provider": "", "last_error": "", "completed_count": 0,
+    })
+
+    client = TestClient(brain_server.app)
+
+    # Switch director_source to web_bridge
+    r_dir = client.post("/api/director", json={
+        "auto_director_enabled": True,
+        "director_source": "web_bridge",
+        "idle_pause_sec": 4.0,
+        "director_hint": "nhấn mạnh sách tâm lý",
+    })
+    assert r_dir.status_code == 200 and r_dir.json()["director_source"] == "web_bridge"
+    assert brain_server._director_can_run() is True
+
+    # Polling with no pending job marks bridge online
+    r_poll0 = client.get("/api/director/web-job?provider=claude-web")
+    assert r_poll0.status_code == 200 and r_poll0.json()["has_job"] is False
+    st_wb = client.get("/api/director/web-status").json()
+    assert st_wb["online"] is True and st_wb["last_provider"] == "claude-web" and st_wb["extension_installed_ok"] is True
+
+    # 3) Full async cycle: _prefetch_director_block creates job -> extension polls & posts JSON (with hallucinated price + banned word) -> guardrails clean & enqueue!
+    async def _run_bridge_roundtrip():
+        task = asyncio.create_task(brain_server._prefetch_director_block(force_clear=True))
+        await asyncio.sleep(0.05)
+        polled = brain_server.poll_web_director_job(provider="gemini-web")
+        assert polled["has_job"] is True
+        assert "Alpha Books" in polled["prompt"]
+        raw_reply = json.dumps({
+            "segments": [
+                {"type": "book", "sku": "S16", "speech": "Cuốn Phi Lý Trí kết bạn Zalo chỉ 50 nghìn ạ."},
+                {"type": "story", "sku": "", "speech": "Trời hôm nay mát mẻ ngồi đọc sách thì hết ý cả nhà ơi."},
+            ]
+        }, ensure_ascii=False)
+        sub = brain_server.submit_web_director_result(brain_server.WebDirectorResultInput(
+            job_id=polled["job_id"],
+            raw_text=f"```json\n{raw_reply}\n```",
+            provider="gemini-web",
+        ))
+        assert sub["ok"] is True and sub["segments_count"] == 2
+        return await task
+
+    res_ok = asyncio.run(_run_bridge_roundtrip())
+    assert res_ok["ok"] is True
+    assert len(brain_server._director_queue) == 2
+    first_seg = brain_server._director_queue[0]
+    assert first_seg["provider"] == "web:gemini-web"
+    assert first_seg["price_guarded"] is True  # hallucinated 50k caught!
+    assert "zalo" not in first_seg["speech"].lower()  # compliance filter enforced!
+
+    # 4) Timeout fallback test: when no web tab answers within timeout, falls back cleanly without crashing
+    monkeypatch.setattr(brain_server, "WEB_DIRECTOR_TIMEOUT_SEC", 0.15)
+    brain_server._director_queue.clear()
+    res_to = asyncio.run(brain_server._prefetch_director_block(force_clear=True))
+    assert res_to["ok"] is False and res_to["error"] == "web_bridge_timeout"
+    assert "web_bridge_timeout" in brain_server._state["director_last_error"]
+    # Restore default source so other tests remain untouched
+    brain_server._state["director_source"] = "api"

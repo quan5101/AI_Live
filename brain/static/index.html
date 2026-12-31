@@ -1542,6 +1542,24 @@
               <input id="dir-pause" type="range" min="1.5" max="30" step="0.5" value="4" oninput="document.getElementById('dir-pause-val').textContent=Number(this.value).toFixed(1)+'s'" />
             </div>
 
+            <label class="fld" for="dir-source">Nguồn AI sinh kịch bản nói (tách khỏi phần trả lời bình luận)</label>
+            <select id="dir-source" onchange="toggleDirWebBox()">
+              <option value="api">Dùng chung AI API Chính / Dự phòng</option>
+              <option value="web_bridge">Cầu nối Web AI (Gemini · ChatGPT · Claude · DeepSeek · Khác)</option>
+            </select>
+
+            <div class="sub-box hidden" id="dir-web-box" style="margin-top:4px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <span style="font-size:12px;font-weight:700;color:var(--lavender);">Tiện ích Chrome Web AI Bridge</span>
+                <span class="badge guard" id="dir-web-badge">Chưa nối tiện ích</span>
+              </div>
+              <div class="key-row" style="margin-bottom:6px;">
+                <input id="dir-web-ext-path" readonly value="llm-web-bridge" style="font-family:var(--font-mono);font-size:11px;" />
+                <button type="button" class="btn sky sm" onclick="copyTextValue('dir-web-ext-path', 'Đã copy đường dẫn llm-web-bridge!')">Copy</button>
+              </div>
+              <div class="hint" id="dir-web-hint" style="margin:0;">Mở <code>chrome://extensions</code> → bật <b>Chế độ nhà phát triển</b> → <b>Tải tiện ích đã giải nén</b> → chọn thư mục trên, mở tab Gemini / ChatGPT / Claude / DeepSeek rồi ghim. Quá 45s web không trả về tự lùi sang AI API / kịch bản mẫu.</div>
+            </div>
+
             <label class="fld" for="dir-hint">Gợi ý chủ đề tức thì (chủ shop đạo diễn nóng)</label>
             <input id="dir-hint" placeholder="VD: nhấn mạnh sách tiếng Anh, trời mưa hơi chill..." />
             <div class="hint" id="dir-status">Chưa bật kịch bản nền.</div>
@@ -2316,17 +2334,38 @@
 
         if (!window._directorSynced) {
           document.getElementById("dir-enabled").checked = !!rt.auto_director_enabled;
+          const dsEl = document.getElementById("dir-source");
+          if (dsEl) {
+            dsEl.value = rt.director_source === "web_bridge" ? "web_bridge" : "api";
+            toggleDirWebBox();
+          }
           const pVal = rt.idle_pause_sec ?? 4;
           document.getElementById("dir-pause").value = pVal;
           document.getElementById("dir-pause-val").textContent = Number(pVal).toFixed(1) + "s";
           document.getElementById("dir-hint").value = rt.director_hint || "";
           window._directorSynced = true;
         }
+        const wb = rt.web_bridge || {};
+        const wbPath = document.getElementById("dir-web-ext-path");
+        if (wbPath && wb.extension_path) wbPath.value = wb.extension_path;
+        const wbBadge = document.getElementById("dir-web-badge");
+        if (wbBadge) {
+          if (wb.online) {
+            wbBadge.className = "badge mint";
+            wbBadge.textContent = `Đã nối: ${wb.last_provider || "Web AI"} (${wb.completed_count || 0} cụm)`;
+          } else {
+            wbBadge.className = "badge guard";
+            wbBadge.textContent = "Chưa nối tiện ích Chrome";
+          }
+        }
         const dirEl = document.getElementById("dir-status");
         if (dirEl) {
-          const modeLabel = rt.auto_director_enabled && cfg.llm_enabled ? "AI tự đạo diễn" : "Kịch bản cứng dự phòng";
+          const isWebDir = rt.director_source === "web_bridge";
+          const modeLabel = rt.auto_director_enabled
+            ? (isWebDir ? `Cầu nối Web AI (${wb.online ? (wb.last_provider || "đã nối") : "chờ tab Chrome"})` : (cfg.llm_enabled ? "AI API tự đạo diễn" : "Kịch bản cứng dự phòng"))
+            : "Đạo diễn đang tắt";
           const prefTxt = rt.director_prefetching ? " · đang viết cụm mới..." : "";
-          const errTxt = rt.director_last_error ? ` · lỗi: ${rt.director_last_error}` : "";
+          const errTxt = (rt.director_last_error || wb.last_error) ? ` · lỗi: ${rt.director_last_error || wb.last_error}` : "";
           dirEl.textContent = `${modeLabel} · hàng chờ: ${rt.director_queue_size || 0} đoạn · đã quay vòng: ${rt.director_rotated_books || 0}/${rt.catalog_count || 0} sách${prefTxt}${errTxt}`;
         }
       } catch (e) {
@@ -2439,19 +2478,25 @@
     }
 
     // Director & Songs
+    function toggleDirWebBox() {
+      const sel = document.getElementById("dir-source");
+      const box = document.getElementById("dir-web-box");
+      if (box && sel) box.classList.toggle("hidden", sel.value !== "web_bridge");
+    }
     async function saveDirector(regenerate_now) {
       const auto_director_enabled = document.getElementById("dir-enabled").checked;
+      const director_source = document.getElementById("dir-source") ? document.getElementById("dir-source").value : "api";
       const song_gift_enabled = document.getElementById("dir-song-sw") ? document.getElementById("dir-song-sw").checked : false;
       const idle_pause_sec = Number(document.getElementById("dir-pause").value || 4);
       const director_hint = document.getElementById("dir-hint").value.trim();
       const res = await fetch("/api/director", {
         method: "POST",
         headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({ auto_director_enabled, song_gift_enabled, idle_pause_sec, director_hint, regenerate_now }),
+        body: JSON.stringify({ auto_director_enabled, director_source, song_gift_enabled, idle_pause_sec, director_hint, regenerate_now }),
       });
       if (!res.ok) { toast("Lỗi lưu cài đặt đạo diễn.", "err"); return; }
       window._directorSynced = true;
-      toast(regenerate_now ? "Đang viết cụm kịch bản mới theo gợi ý!" : "Đã lưu cấu hình Đạo diễn AI.");
+      toast(regenerate_now ? "Đang viết cụm kịch bản mới theo nguồn đã chọn!" : "Đã lưu cấu hình Đạo diễn AI.");
       refreshStatus();
     }
 

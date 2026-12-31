@@ -2504,20 +2504,15 @@ class QAEngine:
             out.append({"type": stype, "sku": sku, "speech": speech})
         return out
 
-    async def generate_host_block(
+    def build_host_block_prompt(
         self,
         recent_lines: list[str],
         recent_skus: list[str],
         include_sing: bool = False,
         director_hint: str = "",
         pinned_sku: str = "",
-    ) -> dict[str, Any]:
-        """Generates a cohesive 5-segment rolling host block (60% serious books / 30% story+interact / 10% sing)."""
-        if not self.llm_enabled():
-            return {"ok": False, "error": "llm_disabled", "segments": []}
-        if self.is_llm_budget_exceeded():
-            return {"ok": False, "error": "llm_budget_limit", "segments": []}
-
+    ) -> tuple[str, list[dict[str, Any]]]:
+        """Builds the rolling 5-segment director prompt and selects 3 books (shared by API & Web Bridge)."""
         picked = self.pick_next_host_books(recent_skus, count=3, hint=director_hint, pinned_sku=pinned_sku)
         picked_lines = self._format_product_lines(picked)
         recent_txt = "\n".join(f"- {ln}" for ln in recent_lines[:5]) or "(Chưa có — đây là đoạn mở nhịp mới)"
@@ -2553,6 +2548,69 @@ class QAEngine:
             f"CHƯƠNG TRÌNH VỪA NÓI (để nối mạch, KHÔNG lặp lại):\n{recent_txt}\n\n"
             f"3 CUỐN SÁCH ĐƯỢC GIAO CHO CỤM NÀY:\n{picked_lines}"
         )
+        return sys_prompt, picked
+
+    def validate_host_block_raw(
+        self,
+        raw: str,
+        picked: list[dict[str, Any]],
+        provider_label: str,
+        allow_sing: bool = True,
+    ) -> dict[str, Any]:
+        """Parses raw LLM/Web output and enforces price guardrail + platform compliance."""
+        segs = self._parse_director_segments(raw)
+        if not segs:
+            raise ValueError("empty_director_segments")
+        validated: list[dict[str, Any]] = []
+        for seg in segs[:5]:
+            if seg["type"] == "sing" and not allow_sing:
+                continue
+            speech = seg["speech"]
+            sku = seg["sku"]
+            guarded = False
+            if seg["type"] == "book" or sku:
+                speech, guarded = self.verify_price_guardrail(speech, sku or None, action="reply")
+            speech, comp_hits = self.sanitize_compliance(speech)
+            validated.append(
+                {
+                    "type": seg["type"],
+                    "sku": sku,
+                    "speech": speech,
+                    "price_guarded": guarded,
+                    "compliance_hits": comp_hits,
+                    "provider": provider_label,
+                }
+            )
+        if not validated:
+            raise ValueError("empty_director_segments")
+        return {
+            "ok": True,
+            "provider": provider_label,
+            "segments": validated,
+            "picked_skus": [str(b.get("code", "")).upper() for b in picked],
+        }
+
+    async def generate_host_block(
+        self,
+        recent_lines: list[str],
+        recent_skus: list[str],
+        include_sing: bool = False,
+        director_hint: str = "",
+        pinned_sku: str = "",
+    ) -> dict[str, Any]:
+        """Generates a cohesive 5-segment rolling host block (60% serious books / 30% story+interact / 10% sing)."""
+        if not self.llm_enabled():
+            return {"ok": False, "error": "llm_disabled", "segments": []}
+        if self.is_llm_budget_exceeded():
+            return {"ok": False, "error": "llm_budget_limit", "segments": []}
+
+        sys_prompt, picked = self.build_host_block_prompt(
+            recent_lines=recent_lines,
+            recent_skus=recent_skus,
+            include_sing=include_sing,
+            director_hint=director_hint,
+            pinned_sku=pinned_sku,
+        )
 
         chain: list[tuple[str, str, str, float]] = []
         if self.primary_llm_enabled():
@@ -2575,35 +2633,10 @@ class QAEngine:
                     max_tokens=950,
                     temperature=0.75,
                 )
-                segs = self._parse_director_segments(raw)
-                if not segs:
-                    raise ValueError("empty_director_segments")
-                validated: list[dict[str, Any]] = []
-                for seg in segs[:5]:
-                    speech = seg["speech"]
-                    sku = seg["sku"]
-                    guarded = False
-                    if seg["type"] == "book" or sku:
-                        speech, guarded = self.verify_price_guardrail(speech, sku or None, action="reply")
-                    speech, comp_hits = self.sanitize_compliance(speech)
-                    validated.append(
-                        {
-                            "type": seg["type"],
-                            "sku": sku,
-                            "speech": speech,
-                            "price_guarded": guarded,
-                            "compliance_hits": comp_hits,
-                            "provider": prov,
-                        }
-                    )
+                out = self.validate_host_block_raw(raw, picked, prov, allow_sing=include_sing)
                 self.record_llm_usage("director", chars=len(sys_prompt) + len(raw))
-                return {
-                    "ok": True,
-                    "provider": prov,
-                    "segments": validated,
-                    "picked_skus": [str(b.get("code", "")).upper() for b in picked],
-                    "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
-                }
+                out["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+                return out
             except Exception as exc:
                 print(f"[Director] {prov} failed ({type(exc).__name__}): {exc}", file=sys.stderr, flush=True)
                 last_err = f"{prov}:{type(exc).__name__}"

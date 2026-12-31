@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Alpha Books — Web AI Director Bridge",
+  "version": "1.0.0",
+  "description": "Cầu nối cục bộ gửi prompt Đạo diễn AI (kịch bản nói) sang tab Gemini, ChatGPT, Claude, DeepSeek hoặc web AI tùy chỉnh đã đăng nhập sẵn. Không lưu mật khẩu/cookie, không vượt CAPTCHA.",
+  "permissions": ["storage", "tabs", "scripting", "alarms"],
+  "host_permissions": [
+    "http://127.0.0.1:8090/*",
+    "http://localhost:8090/*",
+    "https://gemini.google.com/*",
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://claude.ai/*",
+    "https://chat.deepseek.com/*",
+    "https://grok.com/*",
+    "https://www.perplexity.ai/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gemini.google.com/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://www.perplexity.ai/*"
+      ],
+      "js": ["adapters.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Alpha Books Web AI Bridge"
+  }
+}

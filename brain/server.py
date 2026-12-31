@@ -155,6 +155,7 @@ _DEFAULT_OVERLAY: dict[str, Any] = {
 _state: dict[str, Any] = {
     "idle_loop_enabled": False,
     "auto_director_enabled": True,
+    "director_source": "api",
     "song_gift_enabled": False,
     "idle_pause_sec": 4.0,
     "director_hint": "",
@@ -217,6 +218,7 @@ _analytics: dict[str, Any] = _new_analytics()
 _PERSIST_KEYS = (
     "idle_loop_enabled",
     "auto_director_enabled",
+    "director_source",
     "song_gift_enabled",
     "idle_pause_sec",
     "director_hint",
@@ -262,6 +264,8 @@ def _load_studio_state() -> None:
             _state["idle_pause_sec"] = max(1.5, min(30.0, float(saved["idle_pause_sec"])))
         if "director_hint" in saved:
             _state["director_hint"] = str(saved["director_hint"] or "").strip()[:200]
+        if saved.get("director_source") in ("api", "web_bridge"):
+            _state["director_source"] = str(saved["director_source"])
         if "pinned_sku" in saved:
             sku = str(saved["pinned_sku"] or "").strip().upper()
             _state["pinned_sku"] = sku if (sku and qa_engine._find_product_by_sku(sku)) else ""
@@ -430,10 +434,106 @@ def _apply_compliance(text: str) -> tuple[str, list[str]]:
     return cleaned, hits
 
 
+WEB_DIRECTOR_TIMEOUT_SEC = 45.0
+WEB_BRIDGE_DIR = ROOT_DIR / "llm-web-bridge"
+_web_director_state: dict[str, Any] = {
+    "job": None,
+    "event": None,
+    "result": None,
+    "last_poll_at": 0.0,
+    "last_provider": "",
+    "last_result_at": 0.0,
+    "last_error": "",
+    "completed_count": 0,
+}
+
+
+def _director_can_run() -> bool:
+    return qa_engine.llm_enabled() or _state.get("director_source") == "web_bridge"
+
+
+def _web_bridge_snapshot() -> dict[str, Any]:
+    now = time.time()
+    job = _web_director_state.get("job")
+    last_poll = float(_web_director_state.get("last_poll_at") or 0.0)
+    return {
+        "director_source": _state.get("director_source", "api"),
+        "online": (now - last_poll) < 15.0 if last_poll > 0 else False,
+        "last_poll_age_sec": round(now - last_poll, 1) if last_poll > 0 else None,
+        "last_provider": str(_web_director_state.get("last_provider") or ""),
+        "pending_job_id": str(job["job_id"]) if isinstance(job, dict) else "",
+        "completed_count": int(_web_director_state.get("completed_count") or 0),
+        "last_error": str(_web_director_state.get("last_error") or ""),
+        "extension_path": str(WEB_BRIDGE_DIR),
+        "extension_installed_ok": (WEB_BRIDGE_DIR / "manifest.json").is_file(),
+    }
+
+
+async def _run_web_bridge_host_block(
+    recent_lines: list[str],
+    recent_skus: list[str],
+    include_sing: bool,
+    director_hint: str,
+    pinned_sku: str,
+    force_clear: bool = False,
+) -> dict[str, Any]:
+    t0 = time.perf_counter()
+    sys_prompt, picked = qa_engine.build_host_block_prompt(
+        recent_lines=recent_lines,
+        recent_skus=recent_skus,
+        include_sing=include_sing,
+        director_hint=director_hint,
+        pinned_sku=pinned_sku,
+    )
+    full_prompt = (
+        f"{sys_prompt}\n\n"
+        "QUAN TRỌNG: Chỉ trả về DUY NHẤT 1 khối JSON hợp lệ đúng mẫu {\"segments\":[...]} như trên, không viết thêm lời mở đầu hay giải thích."
+    )
+    job_id = f"wd_{int(time.time() * 1000)}_{_state['director_block_count']}"
+    ev = asyncio.Event()
+    _web_director_state["job"] = {
+        "job_id": job_id,
+        "prompt": full_prompt,
+        "picked": picked,
+        "include_sing": include_sing,
+        "force_clear": force_clear,
+        "created_at": time.time(),
+        "claimed_at": 0.0,
+        "claimed_by": "",
+    }
+    _web_director_state["event"] = ev
+    _web_director_state["result"] = None
+    try:
+        await asyncio.wait_for(ev.wait(), timeout=WEB_DIRECTOR_TIMEOUT_SEC)
+    except asyncio.TimeoutError:
+        _web_director_state["job"] = None
+        _web_director_state["event"] = None
+        _web_director_state["last_error"] = f"Quá {int(WEB_DIRECTOR_TIMEOUT_SEC)}s chưa thấy web AI trả lời (kiểm tra tab Chrome)"
+        return {
+            "ok": False,
+            "error": "web_bridge_timeout",
+            "segments": [],
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+        }
+    res = _web_director_state.get("result")
+    _web_director_state["job"] = None
+    _web_director_state["event"] = None
+    if isinstance(res, dict) and res.get("ok"):
+        res["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        return res
+    err = str((res or {}).get("error") or "web_bridge_failed")
+    return {
+        "ok": False,
+        "error": err,
+        "segments": [],
+        "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+    }
+
+
 async def _prefetch_director_block(force_clear: bool = False) -> dict[str, Any]:
     if _state["director_prefetching"]:
         return {"ok": False, "error": "already_prefetching"}
-    if not qa_engine.llm_enabled():
+    if not _director_can_run():
         return {"ok": False, "error": "llm_disabled"}
 
     _state["director_prefetching"] = True
@@ -469,13 +569,32 @@ async def _prefetch_director_block(force_clear: bool = False) -> dict[str, Any]:
             except Exception as sp_exc:
                 print(f"[Director] pinned spotlight error: {sp_exc}", file=sys.stderr, flush=True)
 
-        res = await qa_engine.generate_host_block(
-            recent_lines=recent_lines,
-            recent_skus=list(_recent_skus),
-            include_sing=include_sing,
-            director_hint=str(_state["director_hint"] or ""),
-            pinned_sku=pinned_sku,
-        )
+        if _state.get("director_source") == "web_bridge":
+            res = await _run_web_bridge_host_block(
+                recent_lines=recent_lines,
+                recent_skus=list(_recent_skus),
+                include_sing=include_sing,
+                director_hint=str(_state["director_hint"] or ""),
+                pinned_sku=pinned_sku,
+                force_clear=force_clear,
+            )
+            if (not res.get("ok")) and qa_engine.llm_enabled():
+                # Safe automatic fallback to API LLM so live never goes silent
+                res = await qa_engine.generate_host_block(
+                    recent_lines=recent_lines,
+                    recent_skus=list(_recent_skus),
+                    include_sing=include_sing,
+                    director_hint=str(_state["director_hint"] or ""),
+                    pinned_sku=pinned_sku,
+                )
+        else:
+            res = await qa_engine.generate_host_block(
+                recent_lines=recent_lines,
+                recent_skus=list(_recent_skus),
+                include_sing=include_sing,
+                director_hint=str(_state["director_hint"] or ""),
+                pinned_sku=pinned_sku,
+            )
         if spotlight_segs or (res.get("ok") and res.get("segments")):
             if force_clear:
                 _director_queue.clear()
@@ -1102,7 +1221,7 @@ async def _idle_loop_worker() -> None:
             continue
 
         # Prefer AI Rolling Block Director (60% serious books / 30% story+interact / 10% sing)
-        if _state.get("auto_director_enabled") and qa_engine.llm_enabled():
+        if _state.get("auto_director_enabled") and _director_can_run():
             if not _director_queue and not _state["director_prefetching"]:
                 await _prefetch_director_block()
             if _director_queue:
@@ -1432,10 +1551,18 @@ class ElevenLabsListInput(BaseModel):
 
 class DirectorConfigInput(BaseModel):
     auto_director_enabled: bool = True
+    director_source: str | None = None
     song_gift_enabled: bool | None = None
     idle_pause_sec: float = 4.0
     director_hint: str = ""
     regenerate_now: bool = False
+
+
+class WebDirectorResultInput(BaseModel):
+    job_id: str
+    raw_text: str = ""
+    provider: str = "web_ai"
+    error: str = ""
 
 
 class PinSkuInput(BaseModel):
@@ -2732,6 +2859,8 @@ def status() -> dict[str, Any]:
             "compliance_enabled": bool(qa_engine.compliance.get("enabled", True)),
             "overlay": dict(_state.get("overlay") or _DEFAULT_OVERLAY),
             "director_queue_size": len(_director_queue),
+            "director_source": _state.get("director_source", "api"),
+            "web_bridge": _web_bridge_snapshot(),
             "director_prefetching": _state["director_prefetching"],
             "director_rotated_books": len(set(_recent_skus)),
             "director_last_error": _state["director_last_error"],
@@ -2764,6 +2893,8 @@ def toggle_idle(req: IdleToggle) -> dict[str, Any]:
 @app.post("/api/director")
 async def update_director(req: DirectorConfigInput) -> dict[str, Any]:
     _state["auto_director_enabled"] = bool(req.auto_director_enabled)
+    if req.director_source in ("api", "web_bridge"):
+        _state["director_source"] = req.director_source
     if req.song_gift_enabled is not None:
         _state["song_gift_enabled"] = bool(req.song_gift_enabled)
         if not _state["song_gift_enabled"]:
@@ -2776,18 +2907,88 @@ async def update_director(req: DirectorConfigInput) -> dict[str, Any]:
     regenerated = False
     if req.regenerate_now:
         _director_queue.clear()
-        if _state["auto_director_enabled"] and qa_engine.llm_enabled() and not DRY_RUN:
+        if _state["auto_director_enabled"] and _director_can_run() and not DRY_RUN:
             asyncio.create_task(_prefetch_director_block(force_clear=True))
             regenerated = True
     return {
         "ok": True,
         "auto_director_enabled": _state["auto_director_enabled"],
+        "director_source": _state.get("director_source", "api"),
         "song_gift_enabled": _state["song_gift_enabled"],
         "idle_pause_sec": _state["idle_pause_sec"],
         "director_hint": _state["director_hint"],
         "director_queue_size": len(_director_queue),
         "regenerated": regenerated,
     }
+
+
+@app.get("/api/director/web-status")
+def get_web_director_status() -> dict[str, Any]:
+    return _web_bridge_snapshot()
+
+
+@app.get("/api/director/web-job")
+def poll_web_director_job(provider: str = "") -> dict[str, Any]:
+    now = time.time()
+    _web_director_state["last_poll_at"] = now
+    if provider.strip():
+        _web_director_state["last_provider"] = provider.strip()[:48]
+    job = _web_director_state.get("job")
+    if not isinstance(job, dict):
+        return {"has_job": False, "director_source": _state.get("director_source", "api")}
+    if job.get("claimed_at") and (now - float(job["claimed_at"])) < WEB_DIRECTOR_TIMEOUT_SEC:
+        return {"has_job": False, "busy_job_id": job["job_id"]}
+    job["claimed_at"] = now
+    job["claimed_by"] = provider.strip()[:48] or "web_ai"
+    return {
+        "has_job": True,
+        "job_id": job["job_id"],
+        "prompt": job["prompt"],
+        "timeout_sec": WEB_DIRECTOR_TIMEOUT_SEC,
+    }
+
+
+@app.post("/api/director/web-result")
+def submit_web_director_result(req: WebDirectorResultInput) -> dict[str, Any]:
+    prov = (req.provider or "web_ai").strip()[:48]
+    _web_director_state["last_poll_at"] = time.time()
+    _web_director_state["last_provider"] = prov
+    job = _web_director_state.get("job")
+    ev = _web_director_state.get("event")
+
+    if not isinstance(job, dict) or job.get("job_id") != req.job_id:
+        raise HTTPException(status_code=404, detail="Job không tồn tại hoặc đã hết hạn")
+
+    if req.error.strip():
+        err_msg = req.error.strip()[:200]
+        _web_director_state["last_error"] = err_msg
+        _web_director_state["result"] = {"ok": False, "error": err_msg, "segments": []}
+        if isinstance(ev, asyncio.Event):
+            ev.set()
+        return {"ok": False, "error": err_msg}
+
+    try:
+        validated = qa_engine.validate_host_block_raw(
+            req.raw_text,
+            job.get("picked") or [],
+            provider_label=f"web:{prov}",
+            allow_sing=bool(job.get("include_sing", False)),
+        )
+    except Exception as exc:
+        err_msg = f"Không đọc được JSON kịch bản từ {prov}: {exc}"
+        _web_director_state["last_error"] = err_msg[:200]
+        _web_director_state["result"] = {"ok": False, "error": err_msg[:200], "segments": []}
+        if isinstance(ev, asyncio.Event):
+            ev.set()
+        return {"ok": False, "error": err_msg[:200]}
+
+    _web_director_state["last_error"] = ""
+    _web_director_state["last_result_at"] = time.time()
+    _web_director_state["completed_count"] = int(_web_director_state.get("completed_count") or 0) + 1
+    _web_director_state["result"] = validated
+    if isinstance(ev, asyncio.Event):
+        ev.set()
+    return {"ok": True, "provider": validated["provider"], "segments_count": len(validated["segments"])}
 
 
 @app.post("/api/interrupt")

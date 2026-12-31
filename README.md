@@ -53,7 +53,16 @@ Hệ thống MC Livestream AI chạy cục bộ (Windows) cho **Nhà sách Alpha
 
 ---
 
-## 5. Kết nối MCP Server (Điều khiển phiên live từ Claude / Gemini / ChatGPT)
+## 5. Kết nối Web AI trực tiếp để tự sinh kịch bản nói (`llm-web-bridge`)
+
+Nếu muốn tận dụng tài khoản **Gemini Web, ChatGPT Web, Claude Web, DeepSeek Web, Grok, Perplexity** hoặc bất kỳ web AI nào khác (0đ tiền API) để viết kịch bản nói cuốn chiếu cho **Đạo diễn AI**:
+1. Mở `chrome://extensions` → bật *Chế độ nhà phát triển* → *Tải tiện ích đã giải nén* → chọn thư mục **`llm-web-bridge`**.
+2. Mở tab web AI bạn đã đăng nhập sẵn (ví dụ `gemini.google.com`, `chatgpt.com`, `claude.ai`, `chat.deepseek.com`), bấm biểu tượng tiện ích → **Ghim tab hiện tại làm Đạo diễn AI**.
+3. Trong bảng điều khiển `http://127.0.0.1:8090` → **Kho Sách & Đạo Diễn → Đạo diễn AI & Từ cấm** → chọn nguồn **Cầu nối Web AI** rồi lưu. Quá 45 giây web không phản hồi, hệ thống tự lùi về AI API dự phòng / kịch bản mẫu.
+
+---
+
+## 6. Kết nối MCP Server (Điều khiển phiên live từ Claude / Gemini / ChatGPT)
 
 Hệ thống mở sẵn cổng **MCP Server (JSON-RPC 2.0)** gồm **10 công cụ**: xem trạng thái live & phần cứng, tra sách/web sâu, cho MC nói ngay, chạy Review sâu 4 nhịp, ghim Flash Sale, đổi gợi ý đạo diễn, đổi hãng giọng đọc, xem bình luận/thống kê và đẩy giỏ hàng Shopee.
 - **Cổng HTTP:** `http://127.0.0.1:8090/mcp` *(tùy chọn bảo vệ bằng Bearer Token trong **Cài Đặt & Kết Nối → AI API & Hành vi**)*.
@@ -61,6 +70,6 @@ Hệ thống mở sẵn cổng **MCP Server (JSON-RPC 2.0)** gồm **10 công c�
 
 ---
 
-## 6. Bảo mật
+## 7. Bảo mật
 
 Mọi file bí mật (`.env`, `data/llm_providers.json`, `data/voice_config.json`, `data/shopee_api.json`, `data/mcp_config.json`) và toàn bộ thư mục nặng (`.venv/`, `livetalking/models/`, `livetalking/data/avatars/`, `mediamtx/mediamtx.exe`) đều đã bị chặn trong `.gitignore`. Không bao giờ commit API Key lên Git.

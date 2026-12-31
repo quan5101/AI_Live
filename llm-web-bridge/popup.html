@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Alpha Books Web AI Bridge</title>
+  <style>
+    :root { --bg:#12151f; --card:#1b2030; --bd:#2d354d; --txt:#edf2ff; --muted:#9aa5c4; --mint:#6ee7b7; --sky:#7dd3fc; --rose:#fda4af; --lav:#c4b5fd; }
+    * { box-sizing:border-box; }
+    body { margin:0; width:340px; padding:12px; font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--txt); font-size:12.5px; }
+    h1 { margin:0 0 2px; font-size:14px; color:var(--mint); }
+    .sub { color:var(--muted); font-size:11px; margin-bottom:10px; }
+    .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:10px; margin-bottom:9px; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#232b40; color:var(--sky); }
+    .pill.ok { background:rgba(110,231,183,.15); color:var(--mint); }
+    .pill.err { background:rgba(253,164,175,.15); color:var(--rose); }
+    label { display:block; font-size:11px; color:var(--muted); margin:6px 0 3px; }
+    input[type="text"] { width:100%; padding:6px 8px; border-radius:7px; border:1px solid var(--bd); background:#111521; color:var(--txt); font-size:11.5px; }
+    button { border:1px solid var(--bd); background:#252d44; color:var(--txt); border-radius:8px; padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+    button:hover { border-color:var(--sky); }
+    button.primary { background:rgba(110,231,183,.18); border-color:rgba(110,231,183,.5); color:var(--mint); width:100%; }
+    button.sm { padding:5px 8px; font-size:11.5px; }
+    .hint { font-size:11px; color:var(--muted); line-height:1.4; margin-top:5px; }
+    details summary { cursor:pointer; font-size:11.5px; font-weight:600; color:var(--lav); }
+  </style>
+</head>
+<body>
+  <h1>Alpha Books · Web AI Bridge</h1>
+  <div class="sub">Gemini · ChatGPT · Claude · DeepSeek · Web AI tùy chỉnh</div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:6px;">
+      <label style="margin:0;color:var(--txt);font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="enabled-chk" checked /> Bật cầu nối Đạo diễn AI
+      </label>
+      <span class="pill" id="status-pill">Đang kiểm tra</span>
+    </div>
+    <div class="hint" id="status-note">Đang kết nối tới Brain http://127.0.0.1:8090...</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:6px;">
+      <span style="font-weight:600;">Tab AI đang ghim:</span>
+      <span id="pinned-label" style="color:var(--sky);font-weight:600;">Tự tìm tab mở</span>
+    </div>
+    <button type="button" class="primary" id="pin-btn">Ghim tab hiện tại làm Đạo diễn AI</button>
+    <div class="hint" id="tab-hint">Mở sẵn tab Gemini / ChatGPT / Claude / DeepSeek đã đăng nhập rồi bấm ghim.</div>
+  </div>
+
+  <div class="card">
+    <label for="brain-url">Địa chỉ Brain cục bộ</label>
+    <input type="text" id="brain-url" value="http://127.0.0.1:8090" />
+
+    <details style="margin-top:8px;">
+      <summary>Tùy chỉnh Selector cho web AI khác (tùy chọn)</summary>
+      <label for="sel-input">CSS Selector ô nhập chat</label>
+      <input type="text" id="sel-input" placeholder="VD: textarea, div.ProseMirror" />
+      <label for="sel-send">CSS Selector nút Gửi</label>
+      <input type="text" id="sel-send" placeholder="VD: button[type='submit']" />
+      <label for="sel-resp">CSS Selector vùng câu trả lời AI</label>
+      <input type="text" id="sel-resp" placeholder="VD: .markdown, .assistant-msg" />
+    </details>
+
+    <div class="row" style="margin-top:8px;">
+      <button type="button" class="sm" id="save-btn" style="flex:1;">Lưu cài đặt</button>
+      <button type="button" class="sm" id="clear-pin-btn">Bỏ ghim</button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
